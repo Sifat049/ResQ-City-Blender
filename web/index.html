@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ResQ City: Notun Bazar to UIU in 3D</title>
+<meta name="description" content="Walk through a 3D model of Dhaka, from Notun Bazar to UIU, or fly over it. Built in Blender from OpenStreetMap.">
+<meta property="og:title" content="ResQ City: Notun Bazar to UIU in 3D">
+<meta property="og:description" content="Walk through a 3D model of Dhaka, built in Blender, or fly over it.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="img/cover.jpg">
+<meta name="theme-color" content="#d3dee2">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230c5c3d'/><path d='M7 26V12h7v14M16 26V6h9v20' fill='none' stroke='white' stroke-width='2.6'/></svg>">
+<link rel="preload" href="img/cover.jpg" as="image">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body data-mode="fly">
+<div id="view" aria-label="3D view of the city"></div>
+<div id="stick" aria-hidden="true"><i></i></div>
+
+<main id="hello">
+  <h1><span lang="bn">নতুন বাজার থেকে ইউআইইউ</span> Notun Bazar to UIU, Dhaka</h1>
+  <p>3.6 kilometres of the city, built in Blender from OpenStreetMap: 4,900 buildings, 10,000 trees and the traffic on Madani Avenue.</p>
+  <div class="go"><button id="goWalk" type="button">Walk the streets</button><button id="goFly" type="button">Fly over the city</button></div>
+</main>
+
+<div id="tools" role="group" aria-label="View">
+  <div class="two"><button id="walk" type="button" aria-pressed="false">Walk</button><button id="fly" type="button" aria-pressed="true">Fly</button></div>
+  <button id="full" type="button">Full screen</button>
+  <button id="info" type="button">About</button>
+</div>
+
+<div id="sign" role="status"><b lang="bn"></b><span></span></div>
+<div id="lift" role="group" aria-label="Height"><button id="up" type="button">Up</button><button id="down" type="button">Down</button></div>
+
+<nav id="bar" aria-label="Places">
+  <p id="hint" role="status"></p>
+  <button id="places" type="button" aria-expanded="false" aria-controls="list">Places</button>
+  <div id="list"></div>
+  <div id="strip"><img src="img/map.webp" alt="" width="1600" height="423" draggable="false"><div id="pins"></div><i id="me"></i></div>
+</nav>
+
+<div id="load" role="status"><span id="loadText">Building the city</span></div>
+
+<dialog id="about" aria-labelledby="aboutTitle">
+  <h2 id="aboutTitle">About this city</h2>
+  <p>Made by <b>Sifat</b>, Team Krypton, United International University, for the AOOP project ResQ City.</p>
+  <p>Roads, building outlines and places come from OpenStreetMap. The look of ordinary houses, their colours and shop signs are invented, and most heights are estimates. The fire station and the front of Unimart are invented too.</p>
+  <h3>Keys</h3>
+  <dl><dt>W A S D</dt><dd>move</dd><dt>Drag</dt><dd>look around</dd><dt>Shift</dt><dd>faster</dd><dt>E, Q</dt><dd>up and down (fly)</dd><dt>Wheel</dt><dd>forward and back (fly)</dd><dt>F</dt><dd>change between walk and fly</dd></dl>
+  <label>Graphics <select id="look"><option value="2">High</option><option value="1">Medium</option><option value="0">Low, for slow computers</option></select></label>
+  <h3>Credits</h3>
+  <p>Map: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, ODbL. UIU, United Medical College Hospital and Masjid Al Mustafa: <a href="https://github.com/mdanikhasan-me/UIU-3D-Packs" target="_blank" rel="noopener">UIU 3D Packs</a> by MD Anik Hasan, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>, optimised for the web. Not for commercial use. Font: Hind Siliguri, SIL Open Font License. 3D in the browser: three.js, MIT.</p>
+  <form method="dialog"><button>Back to the city</button></form>
+</dialog>
+<noscript><p class="stop">This page needs JavaScript to show the 3D city.</p></noscript>
+</body>
+</html>

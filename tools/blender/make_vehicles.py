@@ -26,7 +26,7 @@ import bpy                 # first: it makes the other Blender modules available
 import bmesh
 
 HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd()
-OUT = os.path.join(HERE, "..", "..", "src", "main", "resources", "static", "models", "vehicles.glb")
+OUT = os.path.join(HERE, "..", "..", "web", "models", "vehicles.glb")
 
 GLASS, BLACK, CHROME, TYRE, RIM = "glass_22303b", "black_161616", "chrome_c9ced3", "tyre_161616", "rim_b9bec4"
 LAMP, RED, AMBER, WHITE, PLATE, GREY = "lamp_f7f5ea", "red_b3121b", "amber_ffa21a", "white_f4f4f4", "plate_f3f3f3", "grey_9aa0a6"

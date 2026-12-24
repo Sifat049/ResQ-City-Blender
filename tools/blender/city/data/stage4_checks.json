@@ -1,0 +1,276 @@
+{
+ "osm road lines that lie on the asphalt, %": 100.0,
+ "the same for wide roads, %": 100.0,
+ "asphalt that is one connected piece, %": 97.18,
+ "points of the main osm network on that piece, %": 100.0,
+ "route notun_bazar_to_uiu on asphalt, %": 100.0,
+ "route fire_station_to_uiu on asphalt, %": 100.0,
+ "buildings compared": 4902,
+ "outlines that are the same as on osm (over 97 % overlap)": 4506,
+ "outlines cut at a road or neighbour": 396,
+ "middle of a building, distance to osm, m: half / 95 % / most": [
+  0.0,
+  0.6,
+  7.13
+ ],
+ "wall corners of the plan that are missing in the blender file": "0 of 21763",
+ "osm buildings in the scene": "4902 of 4979",
+ "osm buildings left out (smaller than 9 m2 after the road was cut out, or fully on a road)": 70,
+ "osm buildings replaced by a real model": 7,
+ "pairs of buildings that stand in each other": 0,
+ "buildings that stand on asphalt": 0,
+ "uiu: middle of the model to the verified place, m": 7.6,
+ "umch: middle of the model to the verified place, m": 3.1,
+ "masjid: middle of the model to the verified place, m": 2.3,
+ "unimart: height m, wall corners at most this far from the plan m": [
+  8.4,
+  0.0
+ ],
+ "madani_hospital: height m, wall corners at most this far from the plan m": [
+  23.8,
+  0.0
+ ],
+ "vatara_police: height m, wall corners at most this far from the plan m": [
+  11.6,
+  0.0
+ ],
+ "baridhara_fire: height m, wall corners at most this far from the plan m": [
+  17.5,
+  4.6
+ ],
+ "uiu: part of the osm outline that is covered by the model, %": 100.0,
+ "scale: police station to uiu, m in blender / on the globe": [
+  2636.1,
+  2633.1
+ ],
+ "objects in the scene": 531,
+ "copies (instances)": 27879,
+ "triangles stored in the file": 3235618,
+ "triangles in a picture, with all copies": 33547859,
+ "triangles in the viewport, with all copies": 14050686,
+ "pictures (textures), MB in memory": 273,
+ "size of resq_city.blend, MB": 97.4,
+ "plan": {
+  "osm_buildings": 4979,
+  "replaced_by_models": [
+   [
+    "w499850413",
+    "uiu"
+   ],
+   [
+    "w996815586",
+    "umch"
+   ],
+   [
+    "w996815587",
+    "umch"
+   ],
+   [
+    "w996815588",
+    "umch"
+   ],
+   [
+    "w1221677696",
+    "masjid"
+   ],
+   [
+    "w1221677697",
+    "masjid"
+   ],
+   [
+    "w1433514940",
+    "umch"
+   ]
+  ],
+  "small_streets_km": 48.8,
+  "small_streets_narrowed_km": 21.5,
+  "small_street_width_m": {
+   "min": 2.6,
+   "median": 5.5,
+   "max": 9.1
+  },
+  "buildings_trimmed_at_a_road": 433,
+  "buildings_left_out": [
+   "w499635324",
+   "w499804473",
+   "w501945095",
+   "w501945096",
+   "w502343727",
+   "w502528956",
+   "w502538629",
+   "w502538630",
+   "w502538663",
+   "w502555315",
+   "w502563314",
+   "w502568969",
+   "w502568980",
+   "w502581043",
+   "w502595895",
+   "w502595935",
+   "w504936882",
+   "w504942926",
+   "w504942999",
+   "w504943034",
+   "w504947625",
+   "w504947670",
+   "w504947671",
+   "w504947672",
+   "w504947673",
+   "w504947694",
+   "w504952243",
+   "w504952523",
+   "w504959055",
+   "w504959127",
+   "w504959130",
+   "w504959200",
+   "w504959201",
+   "w504984241",
+   "w504984317",
+   "w504984348",
+   "w504998788",
+   "w504998831",
+   "w504998854",
+   "w504998877",
+   "w504998913",
+   "w505007276",
+   "w505007355",
+   "w505007364",
+   "w505007372",
+   "w505007390",
+   "w505007392",
+   "w505007457",
+   "w505007462",
+   "w505014631",
+   "w505020031",
+   "w505020071",
+   "w505024043",
+   "w505024048",
+   "w528334342",
+   "w992379059",
+   "w1252085409",
+   "w1252085410",
+   "w1252085412",
+   "w1252085413",
+   "w1252085415",
+   "w1252085416",
+   "w1451913860",
+   "w1453368104",
+   "w504936970",
+   "w505024071",
+   "w505024067",
+   "w504943044",
+   "w502569090",
+   "w505024069"
+  ],
+  "heights": {
+   "estimated (as in the game)": 4710,
+   "osm": 7,
+   "estimated (from the size)": 157,
+   "by eye (tin roof on the satellite picture)": 28,
+   "by eye": 1
+  },
+  "kinds": {
+   "house": 4196,
+   "landmark": 10,
+   "institution": 8,
+   "shop": 172,
+   "shed": 517
+  },
+  "buildings_in_the_scene": 4903,
+  "buildings_with_detail": 943,
+  "area_m2": {
+   "asphalt": 368032,
+   "walk": 79246,
+   "median": 12890,
+   "path": 2231,
+   "town": 1152715,
+   "field": 1614876,
+   "lawn": 81859,
+   "water": 88402,
+   "parking": 2224,
+   "fore": 27520
+  },
+  "area_check": {
+   "frame": 3450422,
+   "layers_with_houses": 3453291
+  }
+ },
+ "failed": [],
+ "insides: every room can be reached on foot from a stair or an exit": true,
+ "insides, vatara_police": {
+  "floors": 3,
+  "rooms": 47,
+  "doors": 42,
+  "stairs": 2,
+  "exits": 2,
+  "rooms_not_reachable_on_foot": [],
+  "rooms_without_way_in_graph": [],
+  "rooms_with_only_one_stair_or_exit": [],
+  "rooms_with_a_closed_corner": [],
+  "longest_way_out_m": 46.9,
+  "longest_way_starts_in": "floor 2: Barrack 3"
+ },
+ "insides, baridhara_fire": {
+  "floors": 3,
+  "rooms": 22,
+  "doors": 30,
+  "stairs": 2,
+  "exits": 3,
+  "rooms_not_reachable_on_foot": [],
+  "rooms_without_way_in_graph": [],
+  "rooms_with_only_one_stair_or_exit": [],
+  "rooms_with_a_closed_corner": [],
+  "longest_way_out_m": 52.7,
+  "longest_way_starts_in": "floor 2: Corridor"
+ },
+ "insides, madani_hospital": {
+  "floors": 6,
+  "rooms": 78,
+  "doors": 95,
+  "stairs": 2,
+  "exits": 2,
+  "rooms_not_reachable_on_foot": [],
+  "rooms_without_way_in_graph": [],
+  "rooms_with_only_one_stair_or_exit": [],
+  "rooms_with_a_closed_corner": [],
+  "longest_way_out_m": 82.1,
+  "longest_way_starts_in": "floor 5: Corridor"
+ },
+ "insides, unimart": {
+  "floors": 1,
+  "rooms": 6,
+  "doors": 5,
+  "stairs": 0,
+  "exits": 4,
+  "rooms_not_reachable_on_foot": [],
+  "rooms_without_way_in_graph": [],
+  "rooms_with_only_one_stair_or_exit": [],
+  "rooms_with_a_closed_corner": [],
+  "longest_way_out_m": 26.6,
+  "longest_way_starts_in": "floor 0: Shop"
+ },
+ "insides, uiu": {
+  "floors": 13,
+  "rooms": 289,
+  "doors": 490,
+  "stairs": 3,
+  "exits": 2,
+  "rooms_not_reachable_on_foot": [],
+  "rooms_without_way_in_graph": [],
+  "rooms_with_only_one_stair_or_exit": [],
+  "rooms_with_a_closed_corner": [],
+  "longest_way_out_m": 202.9,
+  "longest_way_starts_in": "floor 12: Corridor south"
+ },
+ "insides: step height cm, lowest and highest": [
+  15.9,
+  18.0
+ ],
+ "insides: step depth cm, smallest and largest": [
+  27.7,
+  29.0
+ ],
+ "insides: narrowest door m": 0.85,
+ "insides: things that stand outside their building": 0,
+ "insides: objects in the file": 52
+}

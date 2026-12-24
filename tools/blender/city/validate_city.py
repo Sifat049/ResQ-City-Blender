@@ -1,5 +1,5 @@
 """
-Stage 2 and 3: compares the finished Blender file with OpenStreetMap and writes data/stage3_checks.json.
+Stage 2 to 4: compares the finished Blender file with OpenStreetMap and writes data/stage4_checks.json.
 
     pip install numpy shapely
     python validate_city.py            (after city_assembler.py)
@@ -154,7 +154,7 @@ def main():
             continue
         for view, tag in ((False, "LIB_"), (True, "LIB_viewport_")):
             lib = bpy.data.collections.get(tag + o.name)
-            lib = lib if lib and lib.objects else bpy.data.collections["LIB_" + o.name]
+            lib = lib if lib and lib.objects else bpy.data.collections["LIB_INTERIOR_KIT" if o.name.startswith("IN_") else "LIB_" + o.name]
             size = [tri(x.data) for x in sorted(lib.objects, key=lambda x: x.name)]
             k = np.empty(len(o.data.vertices), np.int32)
             o.data.attributes["kind"].data.foreach_get("value", k)
@@ -169,7 +169,32 @@ def main():
     say("size of resq_city.blend, MB", round(os.path.getsize(os.path.join(HERE, "resq_city.blend")) / 1e6, 1))
     R["plan"] = lay["report"]
     R["failed"] = bad
-    json.dump(R, open(os.path.join(HERE, "data", "stage3_checks.json"), "w"), indent=1, ensure_ascii=False)
+    # Stage 4: the insides
+    import navigation_generator
+    from interior_plan import LAND, LAND2
+    nav, fine = navigation_generator.main()
+    say("insides: every room can be reached on foot from a stair or an exit", fine, fine)
+    for k, v in nav.items():
+        say(f"insides, {k}", v)
+    B = json.load(open(os.path.join(HERE, "data", "interiors.json")))["buildings"]
+    steps, wide, out_ = [], [], 0
+    for k, b in B.items():
+        for f, F in enumerate(b["floors"]):
+            wide += [e["width"] for e in F["doors"] if e["leaf"]]
+            for r in F["rooms"]:
+                if r["use"] == "stairs" and f + 1 < len(b["floors"]):
+                    h = b["floors"][f + 1]["z"] - F["z"]
+                    n = 2 * math.ceil(h / 0.18 / 2)
+                    L = r["rect"][2] - r["rect"][0] if r["stair"][0] == "s" else r["rect"][3] - r["rect"][1]
+                    steps.append((round(h / n * 100, 1), round(min(0.29, (L - LAND - LAND2) / (n // 2 - 1)) * 100, 1)))
+            if b["size"]:
+                out_ += sum(not (0 <= i[1] <= b["size"][0] and 0 <= i[2] <= b["size"][1]) for i in F["items"])
+    say("insides: step height cm, lowest and highest", [min(s[0] for s in steps), max(s[0] for s in steps)], max(s[0] for s in steps) <= 18.1)
+    say("insides: step depth cm, smallest and largest", [min(s[1] for s in steps), max(s[1] for s in steps)], min(s[1] for s in steps) >= 24)
+    say("insides: narrowest door m", min(wide), min(wide) >= 0.8)
+    say("insides: things that stand outside their building", out_, out_ == 0)
+    say("insides: objects in the file", sum(o.name.startswith("IN_") for o in ob), sum(o.name.startswith("IN_") for o in ob) == 2 * sum(len(b["floors"]) for b in B.values()))
+    json.dump(R, open(os.path.join(HERE, "data", "stage4_checks.json"), "w"), indent=1, ensure_ascii=False)
     print("CHECKS:", "all ok" if not bad else "FAILED: " + ", ".join(bad))
 
 

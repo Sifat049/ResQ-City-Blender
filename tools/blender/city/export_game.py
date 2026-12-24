@@ -1,5 +1,5 @@
 """
-Writes the Blender city for the three.js game.
+Writes the Blender city for the three.js game. In this repository only its functions are used, by export_web.py (the website).
 
     python export_game.py <gltfpack/cli.js>          (needs: pip install bpy numpy opencv-python-headless pillow)
 
@@ -27,7 +27,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "..")]
 sys.dont_write_bytecode = True
-WEB = os.path.join(HERE, "..", "..", "..", "src", "main", "resources", "static")
+WEB = os.path.join(HERE, "..", "..", "..", "web")
 TMP = "/tmp/resq-city-glb"
 
 import city_kit                                                               # noqa: E402
@@ -365,4 +365,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit("This part belongs to the game. For the website run: python export_web.py <gltfpack/cli.js>")

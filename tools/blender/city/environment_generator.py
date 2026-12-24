@@ -16,7 +16,7 @@ from mathutils import Matrix
 from city_kit import HERE, Mat, Mesh, coll, lin, plain, scatter
 from landmark_details import keep_free
 
-VEHICLES = os.environ.get("RESQ_VEHICLES") or os.path.join(HERE, "..", "..", "..", "src", "main", "resources", "static", "models", "vehicles.glb")
+VEHICLES = os.environ.get("RESQ_VEHICLES") or os.path.join(HERE, "..", "..", "..", "web", "models", "vehicles.glb")
 rnd = random.Random(11)
 
 

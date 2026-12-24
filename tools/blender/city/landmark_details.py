@@ -12,6 +12,7 @@ import math
 
 from city_kit import Mat, Mesh, coll, lin, plain
 
+INSIDE = False       # city_assembler.py switches this on. Off: closed buildings without anything inside, as the game export (export_game.py) needs them
 OWN = ("vatara_police", "madani_hospital", "baridhara_fire", "unimart")
 
 
@@ -34,7 +35,22 @@ def materials():
     t.colour(t.tex("tin_col")).normal("tin_nrm", 0.8)
     r = Mat("MAT_lm_roof", 0.92)
     r.colour(r.tex("roof_col"))
-    m = [paint("MAT_lm_cream", "ece2c8", "cbbf9f"), paint("MAT_lm_white", "eeeeea", "cfccc2"), g.m, plain("MAT_lm_blue_glass", "2f6fb0", 0.05, 0.45), plain("MAT_lm_dark_glass", "1c262b", 0.07, 0.1),
+    def see_through(name, col, rough, metal, much):
+        """Window glass: from the street a mirror, as by day; from the rooms (Stage 4) you look out and light comes in."""
+        if not INSIDE:
+            return plain(name, col, rough, metal)
+        q = Mat(name, rough, metal, col)
+        t, x = q.node("ShaderNodeBsdfTransparent"), q.node("ShaderNodeMixShader")
+        t.inputs[0].default_value = (0.80, 0.90, 0.95, 1)
+        k = q.node("ShaderNodeMath", operation="MULTIPLY")
+        k.inputs[1].default_value = much
+        q.link(q.node("ShaderNodeNewGeometry").outputs["Backfacing"], k.inputs[0])
+        q.link(k.outputs[0], x.inputs[0])
+        q.link(q.b.outputs[0], x.inputs[1])
+        q.link(t.outputs[0], x.inputs[2])
+        q.link(x.outputs[0], q.out.inputs["Surface"])
+        return q.m
+    m = [paint("MAT_lm_cream", "ece2c8", "cbbf9f"), paint("MAT_lm_white", "eeeeea", "cfccc2"), g.m, see_through("MAT_lm_blue_glass", "2f6fb0", 0.05, 0.45, 0.75), see_through("MAT_lm_dark_glass", "1c262b", 0.07, 0.1, 0.85),
          plain("MAT_lm_alu", "b9bec1", 0.35, 0.8), plain("MAT_lm_grill", "3a3f40", 0.5, 0.5), plain("MAT_lm_red", "b3201c", 0.42), plain("MAT_lm_gate_grey", "7d8f98", 0.5, 0.3), s.m, t.m, r.m,
          plain("MAT_lm_inside", "17181a", 0.95), plain("MAT_lm_step", "4a4644", 0.6), plain("MAT_lm_shutter", "5f93ab", 0.45, 0.4), plain("MAT_lm_green", "1d6b43", 0.5), paint("MAT_lm_concrete", "b5b0a5", "8f8a80")]
     return m
@@ -81,11 +97,13 @@ class Side:
                 m, n = (a + b) / 2, (c + d) / 2
                 if not any(h[0] < m < h[1] and h[2] < n < h[3] for h in holes):
                     self.quad(a, b, c, d, 0, mat)
+                    if INSIDE:
+                        self.me.face([self.at(b, c, -0.03), self.at(a, c, -0.03), self.at(a, d, -0.03), self.at(b, d, -0.03)], None, WHITE)      # plaster on the inside (Stage 4)
         for h in holes:
             self.hole(*h, mat)
 
     def hole(self, s0, s1, z0, z1, kind, mat):
-        A, f, deep = self.at, self.me.face, {"bay": 0.45, "open": 5.0}.get(kind, 0.28)
+        A, f, deep = self.at, self.me.face, {"bay": 0.45, "open": 0.28 if INSIDE else 5.0}.get(kind, 0.28)
         f([A(s0, z0), A(s0, z1), A(s0, z1, -deep), A(s0, z0, -deep)], None, mat)
         f([A(s1, z0, -deep), A(s1, z1, -deep), A(s1, z1), A(s1, z0)], None, mat)
         f([A(s0, z1), A(s1, z1), A(s1, z1, -deep), A(s0, z1, -deep)], None, mat)
@@ -122,9 +140,8 @@ class Side:
                 a, b = z0 + (z1 - z0) * i / n, z0 + (z1 - z0) * (i + 1) / n
                 f([A(s0, a, o + 0.05), A(s1, a, o + 0.05), A(s1, b, o), A(s0, b, o)], None, c)
                 f([A(s0, b, o), A(s1, b, o), A(s1, b, o + 0.05), A(s0, b, o + 0.05)], None, c)
-        else:
-            for q in ([A(s0, z0, o), A(s1, z0, o), A(s1, z1, o), A(s0, z1, o)],):
-                f(q, None, DARK)
+        elif not INSIDE:                                                       # an open door into the dark
+            f([A(s0, z0, o), A(s1, z0, o), A(s1, z1, o), A(s0, z1, o)], None, DARK)
 
 
 def flat_roof(me, corners, z, mat=ROOF, rim=0.8, rim_mat=CREAM):
@@ -165,8 +182,10 @@ def vatara_police(b, m):
                 a, c = step * j + 0.55, step * (j + 1) - 0.55
                 if f == 0 and i == 0 and j == 1:
                     holes.append((a + 1.2, c - 1.2, 0.15, 2.5, "door"))
-                else:
-                    holes.append((a, c, f * F + (1.05 if f else 1.7), f * F + 2.65, "window"))
+                    continue
+                if INSIDE and f == 0 and i == 2 and j == 0:                              # Stage 4: a second way out at the back
+                    holes.append((s.L - 13.5, s.L - 12.5, 0.12, 2.3, "door"))
+                holes.append((a, c, f * F + (1.05 if f else 1.7), f * F + 2.65, "window"))
         s.wall(0, s.L, 0, H, holes, CREAM)
         for f in range(1, n + 1):                                             # sun shades like long bands, as in the photo
             s.box(0, s.L, 0, 0.42, f * F - 0.55, f * F - 0.42, CREAM)
@@ -276,6 +295,10 @@ def madani_hospital(b, m):
         s = Side(me, p[i], p[(i + 1) % 4])
         w = max(3, round(s.L / 4))
         holes = [(s.L * j / w + 1.2, s.L * (j + 1) / w - 1.2, f_ * F + 1.0, f_ * F + 2.3, "window") for f_ in range(1 if i != 1 else 0, n) for j in range(w)]
+        if INSIDE and i == 2:                                                  # Stage 4: back door with steps
+            holes.append((s.L - 12.4 - 0.65, s.L - 12.4 + 0.65, 0.75, 2.95, "door"))
+            for q_ in range(4):
+                s.box(s.L - 13.4, s.L - 11.4, 0, 1.4 - q_ * 0.32, q_ * 0.18, (q_ + 1) * 0.18, STEP)
         s.wall(0, s.L, 0, H, holes, BRICK)
         for f_ in range(1, n + 1):
             s.box(0, s.L, 0, 0.05, f_ * F - 0.3, f_ * F, CONC)

@@ -32,7 +32,7 @@ from mathutils.geometry import tessellate_polygon
 from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "..", "..", "src", "main", "resources", "static", "models")
+OUT = os.path.join(HERE, "..", "..", "web", "models")
 TMP = "/tmp/resq-models"
 
 # key: file, how low the outline is cut (m), gap that is closed in the outline (m), round parts: x, y, radius, from which height (m)

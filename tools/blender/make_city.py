@@ -2,7 +2,7 @@
 Makes the pictures for the ordinary houses, the streets and the trees of the city.
 
     pip install bpy numpy pillow opencv-python-headless
-    python tools/blender/make_city.py [name ...]        # writes src/main/resources/static/img/<name>.webp
+    python tools/blender/make_city.py [name ...]        # writes web/img/<name>.webp
 
 Every house front is a real 3D scene: windows with frames, grilles, sun shades, balconies, washing lines, air conditioners,
 shops with goods. Blender (Cycles) photographs it from the front with sun and sky, so the shadows and the depth are real, but the
@@ -19,7 +19,7 @@ import numpy as np
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "..", "..", "src", "main", "resources", "static", "img")
+OUT = os.path.join(HERE, "..", "..", "web", "img")
 TMP = "/tmp/resq-city"
 QUICK = bool(os.environ.get("QUICK"))
 

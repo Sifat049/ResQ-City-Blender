@@ -24,6 +24,7 @@ from mathutils import Vector                                                  # 
 
 import building_generator                                                     # noqa: E402
 import environment_generator                                                  # noqa: E402
+import interior_generator                                                     # noqa: E402
 import landmark_details                                                       # noqa: E402
 import landmark_generator                                                     # noqa: E402
 import road_generator                                                         # noqa: E402
@@ -47,6 +48,24 @@ CAMERAS = {
     "7_fire_station": dict(at=(-1577, -160, 9), look=(-1558, -131, 5.5), lens=26, size=(16, 9)),
     "8_madani_hospital": dict(at=(-1326, -65.5, 4), look=(-1347.5, -57, 9.5), lens=16, bright=0.75, size=(16, 9)),
     "9_unimart": dict(at=(946, -195, 7), look=(953.5, -223, 3.6), lens=20, size=(16, 9)),
+}
+
+# Stage 4: insides. inside: building, floor, then (s, t, height) in the axes of the building (see interior_plan.py)
+INSIDE = {
+    "in_police_hall": ("vatara_police", 0, (8.2, 0.9, 1.65), (11.0, 5.2, 1.2), 17),
+    "in_police_lockup": ("vatara_police", 0, (6.9, 5.9, 1.65), (4.9, 11.0, 1.2), 17),
+    "in_fire_hall": ("baridhara_fire", 0, (22.6, 1.2, 1.9), (6.0, 8.6, 1.5), 18),
+    "in_fire_dorm": ("baridhara_fire", 1, (4.3, 6.8, 1.65), (1.6, 0.6, 1.0), 17),
+    "in_hospital_ward": ("madani_hospital", 2, (10.5, 11.2, 1.65), (2.0, 15.5, 0.8), 17),
+    "in_hospital_ot": ("madani_hospital", 3, (10.5, 16.8, 1.75), (4.0, 12.6, 0.9), 17),
+    "in_hospital_corridor": ("madani_hospital", 1, (12.4, 1.0, 1.65), (12.3, 20.0, 1.3), 20),
+    "in_unimart": ("unimart", 0, (4.0, 3.2, 2.4), (30.0, 9.5, 0.9), 18),
+    "in_uiu_class": ("uiu", 3, (25.4, 11.2, 1.75), (18.0, 2.0, 0.9), 17),
+    "in_uiu_lab": ("uiu", 3, (-9.8, 0.5, 1.7), (-17.0, 12.0, 0.8), 17),
+    "in_uiu_library": ("uiu", 2, (-9.8, 0.5, 1.7), (-17.0, 12.0, 0.8), 17),
+    "in_uiu_stairs": ("uiu", 3, (-1.4, 23.0, 1.7), (-1.4, 16.0, 1.2), 17),
+    "in_uiu_corridor": ("uiu", 3, (-20.0, -2.4, 1.7), (30.0, -2.0, 1.3), 20),
+    "cut_police": ("vatara_police", 0, None, None, 28.5, (1, 1)), "cut_fire": ("baridhara_fire", 1, None, None, 30, (2, 1)), "cut_hospital": ("madani_hospital", 2, None, None, 33.5, (3, 4)), "cut_unimart": ("unimart", 0, None, None, 50, (5, 2)), "cut_uiu": ("uiu", 3, None, None, 80, (5, 4)),
 }
 
 
@@ -91,6 +110,21 @@ def cameras(scene):
         else:
             o.rotation_euler = (Vector(c["look"]) - Vector(c["at"])).to_track_quat("-Z", "Y").to_euler()
             d.lens, d.clip_start, d.clip_end = c["lens"], 0.3 if c["at"][2] < 10 else 5, 60000
+        coll("CAMERAS").objects.link(o)
+    B = json.load(open(os.path.join(HERE, "data", "interiors.json")))["buildings"]
+    for name, (k, f, p, q, lens, *_) in INSIDE.items():
+        b, F = B[k], B[k]["floors"][f]
+        at = lambda w: Vector((b["origin"][0] + b["u"][0] * w[0] + b["v"][0] * w[1], b["origin"][1] + b["u"][1] * w[0] + b["v"][1] * w[1], F["z"] + w[2]))
+        d = bpy.data.cameras.new("CAM_" + name)
+        o = bpy.data.objects.new("CAM_" + name, d)
+        d.clip_start, d.clip_end = 0.05, 60000
+        if p:
+            d.lens, o.location = lens, at(p)
+            o.rotation_euler = (at(q) - at(p)).to_track_quat("-Z", "Y").to_euler()
+        else:                                                                  # looks down from just under the ceiling: a cut through the building
+            X, Y = b["size"] or (2.0, 16.0)
+            d.type, d.ortho_scale, o.location = "ORTHO", lens, at((X / 2, Y / 2, 2.35 if k != "unimart" else 3.0))
+            o.rotation_euler = (0, 0, math.atan2(b["u"][1], b["u"][0]))
         coll("CAMERAS").objects.link(o)
     scene.camera = bpy.data.objects["CAM_2_aerial"]
 
@@ -155,7 +189,10 @@ def settings(scene, width, samples):
 def render(scene, names, width, samples, where=RENDERS):
     os.makedirs(where, exist_ok=True)
     settings(scene, width, samples)
-    for name, c in CAMERAS.items():
+    inside = {n: dict(size=v[5] if len(v) > 5 else (16, 9), bright=1.9, inside=v[0]) for n, v in INSIDE.items()}
+    for name, c in {**CAMERAS, **inside}.items():
+        if names == ["all"] and "inside" in c:                                 # the insides are asked for by name: --render in_,cut_
+            continue
         if names != ["all"] and not any(n and n in name for n in names):
             continue
         w, h = c["size"]
@@ -163,9 +200,11 @@ def render(scene, names, width, samples, where=RENDERS):
         scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = px, round(px * h / w), 100
         scene.camera = bpy.data.objects["CAM_" + name]
         flat = bool(c.get("ortho"))
+        scene.cycles.diffuse_bounces, scene.cycles.max_bounces, scene.cycles.transparent_max_bounces = (4, 6, 8) if "inside" in c else (2, 4, 4)
+        bpy.data.collections["IN_uiu"].hide_render = c.get("inside") != "uiu"
         n = next((g.nodes["haze_strength"] for g in bpy.data.node_groups if "haze_strength" in g.nodes), None)
         if n:
-            n.inputs[1].default_value = 0.0 if flat else -HAZE
+            n.inputs[1].default_value = 0.0 if flat or "inside" in c else -HAZE
         scene.view_settings.exposure = 0.55 if flat else c.get("bright", 0.10)
         scene.render.filepath = os.path.join(where, name + ".png")
         t = time.time()
@@ -211,8 +250,9 @@ def main():
         scene = bpy.context.scene
     else:
         d = load_layout()
+        landmark_details.INSIDE = True
         scene = new_scene()
-        for name, f in (("terrain", terrain_generator.build), ("roads", road_generator.build), ("buildings", building_generator.build), ("landmarks", landmark_generator.build), ("details", landmark_details.build), ("environment", environment_generator.build)):
+        for name, f in (("terrain", terrain_generator.build), ("roads", road_generator.build), ("buildings", building_generator.build), ("landmarks", landmark_generator.build), ("details", landmark_details.build), ("interiors", interior_generator.build), ("environment", environment_generator.build)):
             t = time.time()
             r = f(d)
             print(f"{name:12}{time.time() - t:6.1f} s", r if isinstance(r, dict) else "", flush=True)

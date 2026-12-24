@@ -1,9 +1,8 @@
 # ResQ City: the 3D city in Blender
 
-The real area from **Notun Bazar to UIU** (Dhaka), built as a 3D city in Blender.
-It is the city of our AOOP project **ResQ City**, a multiplayer emergency-response game.
+The real area from **Notun Bazar to UIU** (Dhaka), built as a 3D city in Blender, and a website where everybody can walk through it.
 
-Made by **Sifat**, Team Krypton, United International University.
+Made by **Sifat**, Team Krypton, United International University. The city belongs to our AOOP project ResQ City.
 
 ![The city from above](tools/blender/city/renders/2_aerial.png)
 
@@ -11,15 +10,41 @@ Made by **Sifat**, Team Krypton, United International University.
 |---|---|
 | ![Notun Bazar](tools/blender/city/renders/4_notun_bazar.png) Notun Bazar | ![UIU](tools/blender/city/renders/5_uiu.png) UIU and Masjid Al Mustafa |
 | ![Police station](tools/blender/city/renders/6_police.png) Vatara Police Station | ![Fire station](tools/blender/city/renders/7_fire_station.png) Baridhara Fire Station |
-| ![Madani Hospital](tools/blender/city/renders/8_madani_hospital.png) Madani Hospital | ![Street](tools/blender/city/renders/3_street.png) Street view |
+| ![Madani Hospital](tools/blender/city/renders/8_madani_hospital.png) Madani Hospital | ![A lab in UIU](tools/blender/city/renders/in_uiu_lab.png) A lab in UIU (invented plan) |
 
-## Open it
+## The website
+
+The folder `web/` is a finished website. It needs no build step.
+
+**Put it online with Vercel:** import this repository on [vercel.com/new](https://vercel.com/new) and press **Deploy**. `vercel.json` already says that only `web/` goes online. After that, every push updates the website.
+
+**Look at it on your own computer:**
+
+```
+cd web
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000. Opening `index.html` with a double-click does not work, because browsers do not load 3D files that way.
+
+| Do this | With |
+|---|---|
+| move | W A S D, or the left thumb on a phone |
+| look around | drag, or the right thumb |
+| faster | Shift |
+| up and down (fly) | E and Q |
+| change between walk and fly | F |
+| go to a place | click it on the map |
+
+If the city is slow: **About > Graphics > Low**.
+
+## The Blender file
 
 1. Install **Blender 5.3** (the files were saved with this version).
-2. Download [`tools/blender/city/resq_city.blend`](tools/blender/city/resq_city.blend) (95 MB). The pictures are packed inside, so this one file is enough.
-3. Open it. For a ready view: click a camera in the collection `CAMERAS`, then **View > Cameras > Set Active Object as Camera**.
+2. Open [`tools/blender/city/resq_city.blend`](tools/blender/city/resq_city.blend) (97 MB). The pictures are packed inside, so this one file is enough.
+3. **View > Navigation > Walk Navigation**, then W A S D and the mouse.
 
-If Blender is slow, switch off the eye of `VEGETATION`, then of `BUILDING_DETAIL_NEAR`.
+If Blender is slow, switch off the eye of `VEGETATION`, then of `BUILDING_DETAIL_NEAR`. How to see the rooms inside: [`docs/blender-city-stage4.md`](docs/blender-city-stage4.md).
 
 ## What is inside
 
@@ -27,45 +52,39 @@ If Blender is slow, switch off the eye of `VEGETATION`, then of `BUILDING_DETAIL
 |---|---|
 | Area | 3613 x 955 m |
 | Buildings from OpenStreetMap | 4902 |
-| Trees and bushes | 9998 and 3425 |
+| Trees | about 10,000 |
 | Vehicles | 1635 of 11 kinds |
 | Special buildings | UIU, United Medical College Hospital, Masjid Al Mustafa, Vatara Police Station, Baridhara Fire Station, Madani Hospital, Unimart |
+| With rooms inside (only in Blender) | UIU, Vatara Police Station, Baridhara Fire Station, Madani Hospital, Unimart |
 
 ## Folders
 
 | Folder | What |
 |---|---|
+| `web/` | the website: page, 3D files, pictures |
 | `tools/blender/city/` | the city: `resq_city.blend`, the Python scripts that build it, map data, textures, rendered pictures |
-| `tools/blender/` | scripts for the vehicles, people, and the rooms inside UIU, the stations and the hospitals |
-| `src/main/resources/static/models/` | all finished models as `.glb` files for the game: city squares, buildings outside and inside, vehicles, people |
-| `src/main/resources/static/img/`, `data/` | pictures and map files that belong to these models |
+| `tools/blender/` | scripts for the vehicles, the leaves and the UIU models |
 | `docs/` | how every stage was made and checked |
 
-The folders have the same names as in the game project, so the scripts find their files.
-Most `.glb` files are compressed (meshopt), and Blender may not import them directly. Use the `.blend` file for looking and editing.
-
-## Build the city again
+After a change in the city, make the files of the website again:
 
 ```
-cd tools/blender/city
-blender --background --python city_assembler.py -- --render none
+pip install bpy numpy opencv-python-headless pillow
+npm install gltfpack
+python tools/blender/city/export_web.py node_modules/gltfpack/cli.js
 ```
-
-This writes a new `resq_city.blend`. On a Mac, `blender` is `/Applications/Blender.app/Contents/MacOS/Blender`.
 
 ## What is real and what is not
 
 - Roads, building outlines and places come from OpenStreetMap.
 - The look of ordinary houses, their colours, shops and signs are invented. Most building heights and street widths are estimates.
 - The police station and Madani Hospital follow photos. The fire station and the front of Unimart are invented.
-- The rooms inside the buildings are invented. We do not have real floor plans.
-
-More in [`docs/blender-city-stage2.md`](docs/blender-city-stage2.md) and [`docs/blender-city-stage3.md`](docs/blender-city-stage3.md).
+- All rooms inside the buildings are invented. We do not have real floor plans.
 
 ## Credits and licences
 
 - Map: © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/).
 - UIU, United Medical College Hospital and Masjid Al Mustafa: [UIU 3D Packs](https://github.com/mdanikhasan-me/UIU-3D-Packs) by MD Anik Hasan, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), changed by us. **So this city may not be used commercially.**
-- Bangla font: Hind Siliguri, SIL Open Font License.
+- Font: Hind Siliguri, SIL Open Font License. 3D in the browser: three.js, MIT.
 
-The full list is in [`CREDITS.md`](CREDITS.md). Parts of it are about the game, which is not in this repository.
+The full list is in [`CREDITS.md`](CREDITS.md).
