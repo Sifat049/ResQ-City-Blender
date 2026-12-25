@@ -387,7 +387,7 @@ def cut_model(ob, B):
     for f, F in enumerate(B["floors"]):
         if f:
             holes = [stair_hole(r) if r["use"] == "stairs" else r["rect"] for r in F["rooms"] if r["use"] in ("stairs", "lift")]
-            jobs.append((F["z"] - 0.06, holes))
+            jobs.append((F["z"] - B["base"], holes))
     bm = bmesh.new()
     bm.from_mesh(ob.data)
     uv = bm.loops.layers.uv.active
@@ -439,6 +439,50 @@ def cut_model(ob, B):
 
 # ------------------------------------------------------------------ all together
 
+def floor_mesh(k, B, f, M):
+    """Floors, ceilings, walls, doors and stairs of one storey. Also used by export_live.py for the website."""
+    F, (X, Y) = B["floors"][f], B["size"] or (0, 0)
+    me = Mesh(*M.values())
+    fl = Floor(B, me, M)
+    z, H = F["z"], F["height"]
+    stairs = [r for r in F["rooms"] if r["use"] == "stairs"]
+    lifts = [r["rect"] for r in F["rooms"] if r["use"] == "lift"]
+    holes = [stair_hole(r) for r in stairs] + lifts
+    top = f == len(B["floors"]) - 1
+    if k != "uiu":
+        e = 0.09                                                               # the outline is not a perfect rectangle
+        area = [(e, e, X - e, Y - e)]
+        if B["yard"]:
+            area = minus(area, [(7.51, 7.51, X - 7.51, Y - 7.51)])
+        for q in minus(area, holes if f else []):
+            fl.flat(q, z - 0.004, "slab")
+        for q in minus(area, holes if not top else []):
+            fl.flat(q, z + H, "ceil", False)
+    if f:
+        for a, b, c_, d_ in holes:                                             # cut edge of the floor
+            for q in ((a, b, c_, b), (a, d_, c_, d_), (a, b, a, d_), (c_, b, c_, d_)):
+                me.face([fl.at(q[0], q[1], z - 0.36), fl.at(q[2], q[3], z - 0.36), fl.at(q[2], q[3], z), fl.at(q[0], q[1], z)], None, fl.i["slab"])
+    for r in F["rooms"]:
+        if r["use"] == "lobby" and k == "uiu" or r["use"] == "lift":
+            continue
+        for q in minus([tuple(r["rect"])], holes if f else []):
+            fl.flat(q, z + (0.012 if k == "uiu" else 0.004), FLOOR_LOOK.get(r["use"], "tile"))
+        if k == "uiu":                                                 # the ceiling of the model is dark
+            for q in minus([tuple(r["rect"])], holes if not top else []):
+                fl.flat(q, z + H, "ceil", False)
+        if r["use"] == "garage":                                       # yellow lanes on the floor, one for each vehicle door
+            for i in range(4):
+                for x in (0.8 + i * 5.8 + 0.5, 0.8 + i * 5.8 + 4.1):
+                    fl.flat((x - 0.06, 0.4, x + 0.06, 7.6), z + 0.009, "yellow")
+    walls(fl, B, F, k == "uiu")
+    for r in stairs:
+        if top:
+            fl.guard(r, z)
+        else:
+            fl.stairs(r, z, B["floors"][f + 1]["z"])
+    return me, fl
+
+
 def build(d):
     data = json.load(open(os.path.join(HERE, "data", "interiors.json")))["buildings"]
     M = materials()
@@ -452,57 +496,12 @@ def build(d):
         B["yard"] = k == "vatara_police"
         c = bpy.data.collections.new("IN_" + k)
         coll("INTERIORS").children.link(c)
-        X, Y = B["size"] or (0, 0)
         n = 0
         for f, F in enumerate(B["floors"]):
             cf = bpy.data.collections.new(f"IN_{k}_{f:02d}")
             c.children.link(cf)
-            me = Mesh(*M.values())
-            fl = Floor(B, me, M)
-            z, H = F["z"], F["height"]
-            stairs = [r for r in F["rooms"] if r["use"] == "stairs"]
-            lifts = [r["rect"] for r in F["rooms"] if r["use"] == "lift"]
-            holes = [stair_hole(r) for r in stairs] + lifts
-            top = f == len(B["floors"]) - 1
-            if k != "uiu":
-                e = 0.09                                                       # the outline is not a perfect rectangle
-                area = [(e, e, X - e, Y - e)]
-                if B["yard"]:
-                    area = minus(area, [(7.51, 7.51, X - 7.51, Y - 7.51)])
-                for q in minus(area, holes if f else []):
-                    fl.flat(q, z - 0.004, "slab")
-                if k != "unimart":
-                    for q in minus(area, holes if not top else []):
-                        fl.flat(q, z + H, "ceil", False)
-                else:
-                    for i in range(1, 9):                                     # beams that carry the lamps
-                        fl.box(X * i / 9 - 0.07, 0.1, X * i / 9 + 0.07, Y - 0.1, z + H, z + H + 0.28, "metal")
-                    for i in range(1, 5):
-                        fl.box(0.1, Y * i / 5 - 0.03, X - 0.1, Y * i / 5 + 0.03, z + H, z + H + 0.06, "metal")
-                if k == "madani_hospital" and f == 0:
-                    pass
-            if f:
-                for a, b, c_, d_ in holes:                                     # cut edge of the floor
-                    for q in ((a, b, c_, b), (a, d_, c_, d_), (a, b, a, d_), (c_, b, c_, d_)):
-                        me.face([fl.at(q[0], q[1], z - 0.36), fl.at(q[2], q[3], z - 0.36), fl.at(q[2], q[3], z), fl.at(q[0], q[1], z)], None, fl.i["slab"])
-            for r in F["rooms"]:
-                if r["use"] == "lobby" and k == "uiu" or r["use"] == "lift":
-                    continue
-                for q in minus([tuple(r["rect"])], holes if f else []):
-                    fl.flat(q, z + (0.012 if k == "uiu" else 0.004), FLOOR_LOOK.get(r["use"], "tile"))
-                if k == "uiu":                                                 # the ceiling of the model is dark
-                    for q in minus([tuple(r["rect"])], holes if not top else []):
-                        fl.flat(q, z + H, "ceil", False)
-                if r["use"] == "garage":                                       # yellow lanes on the floor, one for each vehicle door
-                    for i in range(4):
-                        for x in (0.8 + i * 5.8 + 0.5, 0.8 + i * 5.8 + 4.1):
-                            fl.flat((x - 0.06, 0.4, x + 0.06, 7.6), z + 0.009, "yellow")
-            walls(fl, B, F, k == "uiu")
-            for r in stairs:
-                if top:
-                    fl.guard(r, z)
-                else:
-                    fl.stairs(r, z, B["floors"][f + 1]["z"])
+            me, fl = floor_mesh(k, B, f, M)
+            z = F["z"]
             o = me.build(f"IN_{k}_{f:02d}_rooms", cf, floor=f, look="estimated plan")
             n += sum(len(p.vertices) - 2 for p in o.data.polygons)
             spots = [dict(p=fl.at(s, t, z + dz + (0.012 if k == "uiu" else 0.004)), rot=(0, 0, fl.a + math.radians(a)), kind=names.index(i)) for i, s, t, a, dz in F["items"]]

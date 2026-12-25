@@ -538,10 +538,18 @@ def landmark_signs():
     y = row(3, "b3201c")
     text(dr, (40, y + 14, 1496, y + 112), "ফায়ার সার্ভিস ও সিভিল ডিফেন্স স্টেশন বারিধারা", bn, (255, 255, 255), True)
     text(dr, (40, y + 126, 1496, y + 170), "BARIDHARA FIRE STATION", la, hexa("ffe9a8"), False)
-    y = row(4, "f6f4ee")
-    text(dr, (60, y + 24, 1476, y + 168), "UNIMART METRO", la, hexa("b3261e"), False)
+    y = row(4, "4a4d4e")                                             # Unimart: orange and white letters on the grey band, in a plain font (not the logo)
+    text(dr, (150, y + 26, 900, y + 166), "UNIMART", la, hexa("f08a24"), False)
+    text(dr, (930, y + 40, 1386, y + 156), "METRO", la, (255, 255, 255), False)
     y = row(5, "20262b")
     text(dr, (30, y + 24, 1506, y + 168), "মাদানী হসপিটাল", bn, (255, 255, 255), True)
+    y = row(6, "f2f1ec")                                             # name board at the gate of UIU
+    text(dr, (40, y + 14, 1496, y + 112), "ইউনাইটেড ইন্টারন্যাশনাল ইউনিভার্সিটি", bn, hexa("14532f"), True)
+    text(dr, (40, y + 124, 1496, y + 176), "UNITED INTERNATIONAL UNIVERSITY", la, hexa("d9731a"), False)
+    y = row(7, "14663c")                                             # small boards: IN, OUT, GUARD ROOM, PARKING (384 wide each)
+    for k, t in enumerate(("IN", "OUT", "GUARD ROOM", "PARKING")):
+        dr.rectangle([k * 384 + 8, y + 8, k * 384 + 375, y + 183], outline=(255, 255, 255), width=6)
+        text(dr, (k * 384 + 34, y + 34, k * 384 + 350, y + 158), t, la, (255, 255, 255), False)
     im.save(os.path.join(OUT, "signs_landmarks.jpg"), quality=94, subsampling=0)
 
 
@@ -577,6 +585,19 @@ def surfaces():
     col *= (0.80 + 0.22 * f3 + 0.12 * (f1 - 0.5) + 0.12 * f4)[:, :, None]
     save("pavers_col", col)
     save("pavers_nrm", normal_map(cv2.GaussianBlur(h, (3, 3), 0) + 0.1 * f1, 0.8))
+    # calm grey paving in front of the big buildings, 4 x 4 m: blocks of 25 x 12.5 cm, a warm line every 2 m
+    col, h = np.zeros((n, n, 3), np.float32), np.zeros((n, n), np.float32)
+    r_ = random.Random(11)
+    for j in range(32):
+        for i in range(-1, 16):
+            x = i * bw + (bw // 2 if j % 2 else 0)
+            c = np.array((0.50, 0.40, 0.34) if j % 16 == 0 else (0.56, 0.555, 0.54)) * r_.uniform(0.90, 1.08)
+            for xx in (x, x + n):
+                cv2.rectangle(col, (xx + 1, j * bh + 1), (xx + bw - 2, j * bh + bh - 2), c.tolist(), -1)
+                cv2.rectangle(h, (xx + 1, j * bh + 1), (xx + bw - 2, j * bh + bh - 2), 0.8 + r_.uniform(-0.05, 0.05), -1)
+    col = np.where((h == 0)[:, :, None], np.array((0.36, 0.355, 0.34), np.float32), col) * (0.84 + 0.18 * f3 + 0.08 * f4)[:, :, None]
+    save("paving_col", col)
+    save("paving_nrm", normal_map(cv2.GaussianBlur(h, (3, 3), 0) + 0.1 * f1, 0.6))
     # concrete ground between the houses, 8 x 8 m
     g = 0.50 + 0.10 * (f2 - 0.5) + 0.16 * (f3 - 0.5) + 0.12 * (f4 - 0.5) + 0.06 * (f1 - 0.5)
     c = grey(g, (1.0, 0.955, 0.875))

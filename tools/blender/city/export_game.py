@@ -110,7 +110,7 @@ PLAIN = dict(MAT_rail_metal=(0.24, 0.25, 0.26), MAT_tank_black=(0.10, 0.105, 0.1
              **{"MAT_lm_" + k: tuple(int(v[i:i + 2], 16) / 255 for i in (0, 2, 4)) for k, v in dict(cream="ece2c8", white="eeeeea", blue_glass="3f82c4", dark_glass="2a3840", alu="b9bec1", grill="3a3f40", red="b3201c", gate_grey="7d8f98",
                                                                                                     inside="17181a", step="4a4644", shutter="5f93ab", green="1d6b43", concrete="b5b0a5").items()})
 IMAGE = dict(MAT_facades="city_facade", MAT_roofs="city_roof", MAT_tin_roofs="city_tin", MAT_signs="city_signs", MAT_asphalt="city_asphalt", MAT_pavers="city_pavers", MAT_kerb_yellow_black="city_kerb", MAT_divider_soil="city_lawn",
-             MAT_field="city_field", MAT_lawn="city_lawn", MAT_town_ground="city_town", MAT_forecourt="city_pavers", MAT_car_park="city_asphalt", MAT_path="city_pavers",
+             MAT_field="city_field", MAT_lawn="city_lawn", MAT_town_ground="city_town", MAT_forecourt="city_paving", MAT_car_park="city_asphalt", MAT_path="city_pavers",
              MAT_lm_brick="city_brick", MAT_lm_signs="city_lm_signs", MAT_lm_tin="city_tin", MAT_lm_roof="city_roof")
 SCALE = dict(MAT_field=8 / 32, MAT_lawn=8 / 32, MAT_town_ground=8 / 32, MAT_divider_soil=8 / 32)      # these pictures show 32 m
 GROUND = dict(MAT_field=1, MAT_lawn=1, MAT_town_ground=1, MAT_water=2, MAT_car_park=3, MAT_path=3, MAT_forecourt=3, MAT_asphalt=4, MAT_road_paint=5)      # order of the thin sheets
@@ -216,7 +216,7 @@ def pictures():
         Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(f, quality=q, method=5, exact=True)
         print(name, a.shape, os.path.getsize(f) // 1024, "KB", flush=True)
     save("city_facade", np.dstack([tex("facade_col"), tex("facade_mat")[:, :, 0]]), 80)
-    for n, size in (("roof", 512), ("tin", 512), ("signs", None), ("signs_landmarks", 2048), ("asphalt", 1024), ("pavers", 512), ("kerb", 256)):
+    for n, size in (("roof", 512), ("tin", 512), ("signs", None), ("signs_landmarks", 2048), ("asphalt", 1024), ("pavers", 512), ("paving", 512), ("kerb", 256)):
         save("city_lm_signs" if n == "signs_landmarks" else "city_" + n, tex(n + ("" if n.startswith("signs") else "_col"), size))
     n = 416                                                                   # 1 m of brick wall: 4 bricks of 25 cm, 13 rows
     y, x = np.mgrid[0:n, 0:n]

@@ -1,28 +1,31 @@
 // Loads the Blender city piece by piece, the nearest piece first, and decides what is shown how far.
 import * as T from '../lib/three.bundle.js';
-import { camera, quality, redoShadows, scene } from './scene.js';
-import { car, landmark, material, picture, picturesReady } from './materials.js';
+import { NEW, camera, quality, redoShadows, scene } from './scene.js';
+import { landmark, material, picture, picturesReady } from './materials.js';
 import * as TREES from './trees.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const loader = new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder);
-async function model(name) {
-  const r = await fetch('models/' + name + '.glb');
+export async function model(name) {
+  const r = await fetch('models/' + name + '.glb' + NEW);
   if (!r.ok) throw new Error(name + '.glb: HTTP ' + r.status);
   const g = (await loader.parseAsync(await r.arrayBuffer(), '')).scene;
   g.updateMatrixWorld(true);
   return g;
 }
 
-export const DATA = await fetch('data/city.json').then(r => { if (!r.ok) throw new Error('city.json: HTTP ' + r.status); return r.json(); });
-export const status = { done: 0, all: Object.keys(DATA.tiles).length + 10, failed: 0, busy: 0, quiet: false };
+const json = f => fetch('data/' + f + NEW).then(r => { if (!r.ok) throw new Error(f + ': HTTP ' + r.status); return r.json(); });
+/** city.json: what stands still. live.json: streets as lanes, walking rings, fences, where the insides are. */
+export const [DATA, LIVE] = await Promise.all([json('city.json'), json('live.json')]);
+const STATIONS = ['police', 'fire', 'madani', 'unimart', 'campus'];
+export const status = { done: 0, all: Object.keys(DATA.tiles).length + 8 + STATIONS.length, failed: 0, busy: 0, quiet: false };
 const changed = [];
 export const onProgress = f => changed.push(f);
 const finish = () => { status.done++; redoShadows(); changed.forEach(f => f(status)); };
 
 /** gltfpack may put a mesh one step below the node with its name. */
 const nameOf = (o, top) => { while (o.parent && o !== top && (!o.name || /^mesh_/.test(o.name))) o = o.parent; return o.name; };
-function each(g, f) { const l = []; g.traverse(o => { if (o.isMesh) l.push(o); }); l.forEach(o => f(o, nameOf(o, g))); }
+export function each(g, f) { const l = []; g.traverse(o => { if (o.isMesh) l.push(o); }); l.forEach(o => f(o, nameOf(o, g))); }
 
 // ------------------------------------------------------------------ things that are shown only up to a distance
 const shown = [];                                         // { o, x, z, hx, hz, from, to }: from / to are names in LEVELS or 0
@@ -89,7 +92,7 @@ function copies(places, parts, from, to, turn = 1) {
   }
 }
 /** Packed files keep numbers small; before a shape is turned they have to be real numbers. */
-function loose(o) {
+export function loose(o) {
   const g = new T.BufferGeometry();
   for (const [k, a] of Object.entries(o.geometry.attributes)) {
     const n = k === 'color' ? 3 : a.itemSize, out = new Float32Array(a.count * n);
@@ -135,53 +138,22 @@ async function props() {
   }
 }
 
-async function cars() {
-  const blocks = [], colour0 = v => c.setHex(v[5]), g = await model('vehicles'), mat = car(), turn = new T.Matrix4().makeRotationY(Math.PI / 2), kinds = new Map();
-  g.traverse(o => { if (!o.isMesh) return; let n = o; while (n.parent !== g) n = n.parent; if (!kinds.has(n.name)) kinds.set(n.name, []); kinds.get(n.name).push(o); });
-  const one = (list, move) => list.map(o => {
-    const geo = loose(o), name = o.material.name, n = geo.attributes.position.count, hex = /_([0-9a-f]{6})$/.exec(name), paint = /^paint/.test(name);
-    for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'normal') geo.deleteAttribute(k);
-    const col = new T.Color(paint ? '#ffffff' : hex ? '#' + hex[1] : '#999999');
-    if (name === 'paint2') col.multiplyScalar(0.62);
-    const fill = (v, k) => new T.BufferAttribute(new Float32Array(n * k).map((_, i) => v[i % k]), k);
-    geo.setAttribute('color', fill(col.toArray(), 3)); geo.setAttribute('aPaint', fill([paint ? 1 : 0], 1));
-    geo.setAttribute('aGloss', fill([/glass/.test(name) ? 0.95 : /chrome|rim|silver/.test(name) ? 0.6 : paint ? 0.35 : 0], 1));
-    if (move) geo.applyMatrix4(move);
-    return geo;
-  });
-  for (const [k, places] of Object.entries(DATA.cars)) {
-    const body = kinds.get(k), wheel = kinds.get(k + '_wheel'), simple = kinds.get(k + '_far');
-    let node = body[0]; while (node && !node.userData.wheels) node = node.parent;
-    const w = node ? node.userData.wheels : [], R0 = node ? node.userData.wheelR : 1, whole = one(body);
-    for (let i = 0; i < w.length; i += 5) whole.push(...one(wheel, new T.Matrix4().compose(new T.Vector3(w[i], w[i + 1], w[i + 2]), new T.Quaternion().setFromAxisAngle(UP, w[i] < 0 ? Math.PI : 0), new T.Vector3().setScalar(w[i + 4] / R0))));
-    const l = places.map(v => [v[0], v[1], v[2], v[3], 1, v[4]]), colour = colour0;
-    copies(l, [[T.mergeGeometries(whole).applyMatrix4(turn), mat, colour, true]], 0, 'car');
-    const light = T.mergeGeometries(one(simple)).applyMatrix4(turn);
-    copies(l, [[light, mat, colour]], 'car', 'cars');
-    light.computeBoundingBox();
-    const b = light.boundingBox; for (const v of places) blocks.push([v[0], v[1], v[2], v[3], [b.max.x - b.min.x, b.max.y, b.max.z - b.min.z], v[4] === 0xe7e7e7 ? 0xc9c9c9 : v[4]]);
-  }
-  // very far away: a painted block with a dark cabin, one shape for all of them
-  const box = (w, h, d, y, paint, dark) => { const g = new T.BoxGeometry(w, h, d).translate(0, y, 0), n = g.attributes.position.count, f = (v, k) => new T.BufferAttribute(new Float32Array(n * k).fill(v), k); g.deleteAttribute('uv'); g.setAttribute('color', f(dark, 3)); g.setAttribute('aPaint', f(paint, 1)); g.setAttribute('aGloss', f(0.3, 1)); return g; };
-  copies(blocks, [[T.mergeGeometries([box(1, 0.42, 1, 0.33, 1, 1), box(0.66, 0.36, 0.9, 0.72, 0, 0.03), box(0.6, 0.08, 0.86, 0.94, 1, 1)]), mat, colour0]], 'cars', 'boxes');
-}
-
 // ------------------------------------------------------------------ the real buildings
-const big = Object.entries(DATA.models).map(([id, [x, y, turn]]) => ({ id, x, z: -y, turn, far: null, near: null, asked: false }));
+const big = Object.entries(DATA.models).map(([id, [x, y, turn, h]]) => ({ id, x, z: -y, h, turn, far: null, near: null, asked: false }));
 async function real(b, file) {
   const g = await model(file), done = new Map();
   each(g, o => {
-    if (!done.has(o.material)) done.set(o.material, landmark(o.material, !!o.geometry.attributes.color));
+    if (!done.has(o.material)) done.set(o.material, landmark(o.material, !!o.geometry.attributes.color, file === 'uiu'));
     o.material = done.get(o.material);
     o.castShadow = o.receiveShadow = true;
   });
-  g.position.set(b.x, 0.06, b.z);
+  g.position.set(b.x, b.h, b.z);
   g.rotation.y = -b.turn * Math.PI / 180;
   g.visible = false;
   scene.add(g);
   return g;
 }
-async function station(id) { const g = await model('city/lm_' + id); each(g, o => { o.material = material(o.material.name, 'lm_'); o.castShadow = o.receiveShadow = true; }); scene.add(g); }
+async function station(id) { const g = await model('city/lm_' + id); each(g, (o, n) => { o.material = material(o.material.name, n === 'glass' ? 'glass' : 'lm_'); o.castShadow = n !== 'glass'; o.receiveShadow = true; }); scene.add(g); }
 
 // ------------------------------------------------------------------ every 0.2 s: what to load next, what to show
 let when = 0;
@@ -212,11 +184,11 @@ export function choose(now, force) {
   }
 }
 
-/** Starts everything. The promise is done when the streets are there; houses follow. */
-export function start() {
-  const job = p_ => p_.catch(e => { status.failed++; console.warn(e.message); }).then(finish);
+export const job = p_ => p_.catch(e => { status.failed++; console.warn(e.message); }).then(finish);
+/** Starts everything. The promise is done when the streets are there; houses follow. more: other things to load after that. */
+export function start(more = []) {
   picture('city_facade');
   const first = Promise.all([job(ground()), job(trees()), job(props())]).then(picturesReady);
-  first.then(() => { job(cars()); ['police', 'fire', 'madani'].forEach(id => job(station(id))); big.forEach(b => job(real(b, b.id + '_far').then(g => { b.far = g; when = 0; }))); });
+  first.then(() => { more.forEach(f => job(f())); STATIONS.forEach(id => job(station(id))); big.forEach(b => job(real(b, b.id + '_far').then(g => { b.far = g; when = 0; }))); });
   return first;
 }

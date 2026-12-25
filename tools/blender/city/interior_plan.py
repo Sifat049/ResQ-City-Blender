@@ -74,15 +74,16 @@ def madani(X, Y):
 
 
 def unimart(X, Y):
-    i, t, e = IN, 13.2, X - IN
-    F = [("Shop", "shop", i, i, e, t), ("Cold room", "store", i, t, 8, Y - i), ("Staff room", "canteen", 8, t, 15, Y - i), ("Toilets", "toilet", 15, t, 20, Y - i), ("Office", "open_office", 20, t, 27, Y - i), ("Store and deliveries", "store", 27, t, e, Y - i)]
-    return [F], [("Main door", X / 2, 0, 3.6), ("Left door", X * 1.5 / 9, 0, 3.6), ("Right door", X * 7.5 / 9, 0, 3.6), ("Delivery door", X - 2.7, Y, 3.0)]
+    i, h, t, e = IN, X - 6.1, Y - 7.4, X - IN                                   # h: end of the hall, t: end of the shop
+    F = [("Shop", "shop", i, i, h, t), ("Cold room", "store", i, t, 7.6, Y - i), ("Staff room", "canteen", 7.6, t, 14.8, Y - i), ("Store", "store", 14.8, t, h, Y - i),
+         ("Pickle, egg and dry fish", "store", h, i, e, 8.2), ("Office", "open_office", h, 8.2, e, 14.2), ("Toilets", "toilet", h, 14.2, e, t), ("Deliveries", "store", h, t, e, Y - i)]
+    return [F], [("Main door", h / 2 + 0.05, 0, 3.6), ("Delivery door", X - 2.7, Y, 3.0)]
 
 
 def uiu():
-    """Axes of the 3D model: s = x, t = y, the middle of the building is 0. Around the columns and closed boxes that the model already has."""
-    way = [corridor("Corridor south", -35, -4.6, 36, -0.3), corridor("Corridor north", -35, 20.8, 36, 23.3), corridor("Corridor west", -20.8, -0.3, -17.8, 20.8), corridor("Corridor east", 13, -0.3, 16, 20.8)]
-    core = [("Stair middle", "stairs", -3.4, 15.6, 0.7, 20.8, "t", "hi"), ("Stair west", "stairs", -35, 16.9, -29.3, 20.8, "s", "hi"), ("Stair east", "stairs", 30.5, 16.9, 36, 20.8, "s", "lo"), ("Lift 1", "lift", -9.2, -0.3, -7.2, 2.1), ("Lift 2", "lift", -7.2, -0.3, -5.2, 2.1),
+    """Axes of the 3D model: s = x (to the west), t = y (to the south, the front with the canopy), the middle of the building is 0. Around the columns and closed boxes that the model already has."""
+    way = [corridor("Corridor north", -35, -4.6, 36, -0.3), corridor("Corridor south", -35, 20.8, 36, 23.3), corridor("Corridor east", -20.8, -0.3, -17.8, 20.8), corridor("Corridor west", 13, -0.3, 16, 20.8)]
+    core = [("Stair middle", "stairs", -3.4, 15.6, 0.7, 20.8, "t", "hi"), ("Stair east", "stairs", -35, 16.9, -29.3, 20.8, "s", "hi"), ("Stair west", "stairs", 30.5, 16.9, 36, 20.8, "s", "lo"), ("Lift 1", "lift", -9.2, -0.3, -7.2, 2.1), ("Lift 2", "lift", -7.2, -0.3, -5.2, 2.1),
             ("Toilets, women", "toilet", 16, 11.7, 21.8, 14.3), ("Toilets, men", "toilet", 16, 14.3, 21.8, 16.9)]
     A = dict(W1=(-35, -0.3, -20.8, 11.7), W2=(-29.3, 16.9, -20.8, 20.8), M1=(-17.8, -0.3, -9.2, 15.5), M2=(-5.2, -0.3, 8.8, 15.5), M3=(8.8, -0.3, 13, 8), M4=(-17.8, 15.5, -12.8, 20.8), E1=(16, -0.3, 26, 11.7), E2=(26, -0.3, 36, 11.7), E3=(16, 16.9, 30.5, 20.8),
              N1=(-35, 23.3, -26.2, 36), N2=(-22, 23.3, -13.6, 37.5), N3=(8.6, 23.3, 16.2, 37.4), N4=(20.3, 23.3, 28, 37), S1=(-20.8, -13, -12, -4.6), S2=(-12, -13, -1.2, -4.6), S3=(-1.2, -13, 9, -4.6), S4=(9, -8.3, 21.4, -4.6))
@@ -92,14 +93,14 @@ def uiu():
         ("Class", "Robotics lab", "Lecture", "Teachers", "Seminar"), ("Class", "Computer lab", "Lecture", "Teachers", "Data lab"), ("Class", "Research lab", "Computer lab", "Teachers", "Meeting"), ("Office", "Canteen", "Auditorium", "Administration", "Board room")]
     how = {"Student office": "open_office", "Reading room": "library", "Administration": "open_office", "Admission": "open_office", "Accounts": "open_office", "Exam control": "office", "Library": "library", "Group study": "meeting", "Class": "class",
            "Lecture": "class", "Teachers": "open_office", "Seminar": "meeting", "Project room": "lab", "Clubs": "canteen", "Data lab": "lab", "Meeting": "meeting", "Office": "open_office", "Canteen": "canteen", "Auditorium": "class", "Board room": "meeting"}
-    floors = [[("Entrance court", "lobby", -20.8, -18.6, 21.2, -0.3), ("Court west", "lobby", -20.8, -0.3, -9.2, 2.1), ("Court east", "lobby", -5.2, -0.3, 21.2, 2.1), ("Court", "lobby", -20.8, 2.1, 21.2, 15.6),
-               ("Waiting west", "lobby", -20.8, 15.6, -3.4, 20.8), ("Waiting east", "lobby", 0.7, 15.6, 21.2, 20.8), ("Entrance north", "lobby", -20.8, 20.8, 21.2, 24.8), ("Library desk", "library", -35, -0.3, -20.8, 11.7), ("Security", "office", -35, 11.7, -29.9, 16.9), ("Bank", "open_office", -35, -13, -20.8, -10.2), ("Canteen", "canteen", 21.2, -0.3, 36, 11.7), ("Shop", "store", 21.2, 16.9, 30.5, 20.8),
-               ("Medical room", "consult", -29.3, 16.9, -20.8, 20.8), ("Stair west", "stairs", -35, 16.9, -29.3, 20.8, "s", "hi"), corridor("Corridor west", -35, 20.8, -20.8, 23.3), corridor("Corridor east", 21.2, 20.8, 36, 23.3)] + [r for r in core if r[1] in ("stairs", "lift") and r[0] != "Stair west"]]
+    floors = [[("Entrance court", "lobby", -20.8, -18.6, 21.2, -0.3), ("Court east", "lobby", -20.8, -0.3, -9.2, 2.1), ("Court west", "lobby", -5.2, -0.3, 21.2, 2.1), ("Court", "lobby", -20.8, 2.1, 21.2, 15.6),
+               ("Waiting east", "lobby", -20.8, 15.6, -3.4, 20.8), ("Waiting west", "lobby", 0.7, 15.6, 21.2, 20.8), ("Entrance south", "lobby", -20.8, 20.8, 21.2, 24.8), ("Library desk", "library", -35, -0.3, -20.8, 11.7), ("Security", "office", -35, 11.7, -29.9, 16.9), ("Bank", "open_office", -35, -13, -20.8, -10.2), ("Canteen", "canteen", 21.2, -0.3, 36, 11.7), ("Shop", "store", 21.2, 16.9, 30.5, 20.8),
+               ("Medical room", "consult", -29.3, 16.9, -20.8, 20.8), ("Stair east", "stairs", -35, 16.9, -29.3, 20.8, "s", "hi"), corridor("Corridor east", -35, 20.8, -20.8, 23.3), corridor("Corridor west", 21.2, 20.8, 36, 23.3)] + [r for r in core if r[1] in ("stairs", "lift") and r[0] != "Stair east"]]
     for k, (cls, lab, big, staff, small) in enumerate(B):
         n = (k + 1) * 100
         T = {"W1": cls, "W2": staff, "M1": lab, "M2": big, "M3": small, "M4": "Store", "E1": cls, "E2": cls, "E3": staff, "N1": cls, "N2": lab, "N3": small, "N4": cls, "S1": cls, "S2": cls, "S3": cls, "S4": staff}
         floors.append(way + core + [(f"{n + j + 1} {T[q]}", "store" if T[q] == "Store" else how.get(T[q], "lab"), *A[q]) for j, q in enumerate(A)])
-    return floors, [("North door", -2.5, 24.8, 8.0), ("South door", -13, -18.6, 6.0)]
+    return floors, [("Main door", -2.5, 24.8, 8.0), ("Door to the court", -13, -18.6, 6.0)]
 
 
 # ------------------------------------------------------------------ doors
@@ -414,9 +415,8 @@ def frames(d):
     out["baridhara_fire"] = (a, c, (c[0] - (c[1] - a[1]) / L * 13.4, c[1] + (c[0] - a[0]) / L * 13.4), [(0.08, 4.42), (4.7, 3.0), (7.9, 3.0)])
     p, k = front("madani_hospital", lambda p: min(range(4), key=lambda i: p[i][1] + p[(i + 1) % 4][1]))
     out["madani_hospital"] = (p[k], p[(k + 1) % 4], p[(k + 2) % 4], [(0.75, 2.35)] + [(3.3 * f, 3.1) for f in range(1, 6)])
-    face = next(b["face"] for b in d["buildings"] if b["lm"] == "unimart")
-    p, k = front("unimart", lambda p: max(range(4), key=lambda i: (face[i] if p == lm["unimart"] else 0, math.dist(p[i], p[(i + 1) % 4]))))
-    out["unimart"] = (p[k], p[(k + 1) % 4], p[(k + 2) % 4], [(0.12, 4.6)])
+    p, k = front("unimart", lambda p: max(range(4), key=lambda i: p[i][1] + p[(i + 1) % 4][1]))
+    out["unimart"] = (p[k], p[(k + 1) % 4], p[(k + 2) % 4], [(0.12, 4.5)])
     return out
 
 
@@ -429,7 +429,7 @@ def plan(d):
             floors, exits = f()
             m = d["models"]["uiu"]
             t = -math.radians(m["turn"])
-            u, v, a, size, z = (math.cos(t), math.sin(t)), (-math.sin(t), math.cos(t)), (m["x"], m["y"]), None, [(0.06 + (1.0 if i == 0 else 4.6 + 3.6 * (i - 1)), 3.25) for i in range(13)]
+            u, v, a, size, z = (math.cos(t), math.sin(t)), (-math.sin(t), math.cos(t)), (m["x"], m["y"]), None, [(m["z"] + (1.0 if i == 0 else 4.6 + 3.6 * (i - 1)), 3.25) for i in range(13)]
         else:
             a, b, c, z = fr[k]
             X, Y = math.dist(a, b), math.dist(b, c)
@@ -437,6 +437,8 @@ def plan(d):
             v, size = (-u[1], u[0]), (X, Y)
             floors, exits = f(X, Y)
         B = dict(origin=a, u=u, v=v, size=size, exits=[dict(name=e[0], s=round(e[1], 3), t=round(e[2], 3), width=e[3]) for e in exits], floors=[])
+        if k == "uiu":
+            B["base"] = m["z"]
         dropped = []
         for i, rooms in enumerate(floors):
             R, solid = [], None

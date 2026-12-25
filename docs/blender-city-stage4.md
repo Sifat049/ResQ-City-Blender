@@ -1,5 +1,7 @@
 # ResQ City in Blender: Stage 4, inside the buildings
 
+> **Changed on 25 December 2026:** you can go inside on the website too. Unimart has a new plan with 8 rooms and 2 doors. UIU is turned, so its corridors have new names. See [`website.md`](website.md).
+
 Date: 25 December 2026. Stage 4 of 6. Stages 1 to 3 are kept.
 
 **Important: all floor plans are invented.** We found no real plan of any of these buildings. Only the outer shape is from the earlier stages. Please say "estimated plan" in the report and in the viva, never "the real inside".

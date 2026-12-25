@@ -1,5 +1,7 @@
 # Blender city, Stage 2: city layout and environment
 
+> **Changed on 25 December 2026:** UIU was turned 90 degrees wrong here. It is right now, see [`website.md`](website.md).
+
 State: 2026-12-24. Files are in `tools/blender/city/`. Stage 1 files are still there. The game itself (`src/`) was **not** changed.
 
 ![Notun Bazar](../tools/blender/city/renders/4_notun_bazar.png)

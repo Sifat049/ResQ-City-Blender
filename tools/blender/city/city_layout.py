@@ -39,15 +39,23 @@ NARROWEST = 2.6                                                                 
 FLOOR = geo.FLOOR_HEIGHT
 
 # Buildings with their own 3D model. x, y, turn: the middle and the compass direction of the front.
-#   uiu:    fitted to the OSM outline.  umch: fitted to the round roof on the satellite picture, front to the south.
+#   uiu:    fitted to the OSM outline. The front with the stairs and the canopy looks south, to UIU Entrance Road, the two open courts
+#           with the big sign look north to the playing field (aerial picture on united.com.bd, photo on uiu.ac.bd). Until 2026-12-25 it was turned 90 degrees wrong.
+#    umch: fitted to the round roof on the satellite picture, front to the south.
+#   z: how high the model stands. The paving of the UIU model is 0.5 m above its zero, so it goes down until its paving is level with the street
 #   masjid: as in the game (fits the OSM outline).  size: half width, half depth of the model
 MODELS = dict(
-    uiu=dict(x=1060.0, y=-152.0, turn=261, half=(48, 53), osm="w499850413"),
-    umch=dict(x=745.4, y=-121.6, turn=170, half=(44, 36), osm=None),
-    masjid=dict(x=893.2, y=44.8, turn=186, half=(36, 32), osm="w1221677696"))
+    uiu=dict(x=1066.8, y=-154.5, turn=164, z=-0.44, half=(48, 53), osm="w499850413"),
+    umch=dict(x=745.4, y=-121.6, turn=170, half=(44, 36), osm=None, z=0.06),
+    masjid=dict(x=893.2, y=44.8, turn=186, half=(36, 32), osm="w1221677696", z=0.06))
 
 # Outlines that are missing on OSM, drawn by eye from the satellite picture (about 5 m exact)
-ADDED = [dict(id="baridhara_fire", x=-1560.0, y=-123.0, turn=10, size=(28, 18), floors=3)]
+#   unimart: the Google Maps pin of "Unimart Metro" and the photos there show the hall with the curved green roof between the two lanes west of
+#   UIU Road. OSM has the name "Unimart HQ" on a shed 40 m farther south (w499850429); that one is an ordinary tin hall here.
+ADDED = [dict(id="baridhara_fire", x=-1560.0, y=-123.0, turn=10, size=(28, 18), floors=3, type="fire_station", use="amenity=fire_station", name="Baridhara Fire Station"),
+         dict(id="unimart", x=968.0, y=-191.5, turn=10.3, size=(28, 26), floors=2, type="retail", use="shop=supermarket", name="Unimart Metro")]
+NOT_THE_PLACE = {"w499850429"}                                                     # the name on OSM is on the wrong building
+UNDER_UIU = {975924212, 975924213, 975924214, 975924215, 975924216, 931539456}     # service lanes of the campus: the ground of the UIU model has its own paving there
 # Low halls with tin roofs next to UIU Road, seen on the satellite picture. Without this they would become houses with many floors
 LOW_ZONE = box(895, -300, 1040, -60)
 CANAL_WIDTH = {499850432: 20.0}                                                    # by eye from the satellite picture
@@ -101,6 +109,25 @@ def street_shape(line, trees, blds, widest):
     return unary_union([MultiPoint(list(a.exterior.coords) + list(b.exterior.coords)).convex_hull for a, b in zip(dots, dots[1:])]), low
 
 
+def campus_of(d, roads, water, bank):
+    """The land of UIU with its fence and two gates. The land is an area on OSM; the main gate is where Street View shows it (north side of UIU Entrance Road)."""
+    land = next(Polygon(a["pts"]).buffer(0) for a in d["areas"] if a["kind"] == "amenity=university" and "United International" in (a.get("name") or ""))
+    land = max(polys(land.difference(unary_union([roads.buffer(0.7), water.buffer(0.5), bank])).buffer(-0.6).buffer(0.6)), key=lambda p: p.area).simplify(0.5)
+    ring, gates, cut = LineString(land.exterior.coords), [], []
+    for name, at, width in (("main", (1050.5, -218.0), 13.0), ("west", (1003.0, -122.0), 6.0)):
+        s = ring.project(Point(at))
+        a, b, c = ring.interpolate(max(0, s - 1.5)), ring.interpolate(s), ring.interpolate(min(ring.length, s + 1.5))
+        t = math.atan2(c.y - a.y, c.x - a.x)
+        out = (math.sin(t), -math.cos(t))                                          # out of the campus, to the road
+        if land.contains(Point(b.x + out[0], b.y + out[1])):
+            t, out = t + math.pi, (-out[0], -out[1])
+        p, q = (b.x - math.cos(t) * width / 2, b.y - math.sin(t) * width / 2), (b.x + math.cos(t) * width / 2, b.y + math.sin(t) * width / 2)
+        apron = Polygon([(p[0] - out[0] * 6, p[1] - out[1] * 6), (q[0] - out[0] * 6, q[1] - out[1] * 6), (q[0] + out[0] * 7, q[1] + out[1] * 7), (p[0] + out[0] * 7, p[1] + out[1] * 7)])
+        gates.append(dict(name=name, x=round(b.x, 2), y=round(b.y, 2), turn=round(t, 4), width=width, apron=apron))
+        cut.append(b.buffer(width / 2))
+    return land, lines(ring.difference(unary_union(cut))), gates
+
+
 def main():
     d = json.load(open(GEO_FILE, encoding="utf-8"))
     nodes, node_tags, ways, rels = geo.read_osm()
@@ -119,11 +146,12 @@ def main():
             continue
         blds.append(p)
         info.append(dict(osm=b["osm"], type=b["type"], use=b["use"], name=b["name"], floors=b["floors"], area=b["area"]))
+    d["roads"] = [r for r in d["roads"] if r["osm"] not in UNDER_UIU]
     for a in ADDED:
         w, h = a["size"]
         p = affinity.translate(affinity.rotate(box(-w / 2, -h / 2, w / 2, h / 2), a["turn"], origin=(0, 0)), a["x"], a["y"])
         blds.append(p)
-        info.append(dict(osm="by eye", type="fire_station", use="amenity=fire_station", name="Baridhara Fire Station", floors=a["floors"], area=p.area, lm=a["id"]))
+        info.append(dict(osm="by eye", type=a["type"], use=a["use"], name=a["name"], floors=a["floors"], area=p.area, lm=a["id"]))
     report["osm_buildings"] = len(d["buildings"])
     report["replaced_by_models"] = replaced
 
@@ -218,9 +246,23 @@ def main():
     water = clean(water.difference(road_all.buffer(2.0)).difference(solid.buffer(2.0)), 1.0)
     bank = water.buffer(2.0, quad_segs=3).difference(water).difference(unary_union([road_all, houses])).intersection(frame)
     parking = unary_union([Polygon(a["pts"]).buffer(0) for a in d["areas"] if a["kind"] == "amenity=parking"]).difference(unary_union([road_all, solid, water, bank])).intersection(frame)
+    # for the moving city of the website: where cars can drive, and rings on which people walk (half a metre inside the footpath, or along the edge of a small street)
+    streets_ = [dict(cls=r["cls"], half=r["width"] / 2, oneway=r["oneway"], nodes=r["nodes"], pts=[[round(x, 2), round(y, 2)] for x, y in r["pts"]]) for r, _, _ in big]
+    streets_ += [dict(cls=r["cls"], half=round(float(np.percentile(w, 15)), 2), oneway=r["oneway"], nodes=r["nodes"], pts=[[round(x, 2), round(y, 2)] for x, y in r["pts"]]) for r, _, _, w in small if np.percentile(w, 15) > 2.45 and np.min(w) > 1.9]
+    rings = [q for p in polys(walk) for q in polys(p.buffer(-0.5, join_style=2))]
+    rings = [(q, 1) for p in rings for q in [p.exterior, *p.interiors] if q.length > 60]
+    for r, ln, _, w in small:
+        if ln.length > 45 and np.median(w) > 1.5 and r["cls"] != "service":
+            q = ln.buffer(max(0.45, float(np.percentile(w, 10)) - 0.5), quad_segs=2)
+            if q.geom_type == "Polygon":
+                rings.append((q.exterior, 0))
+    strolls = [[k] + [round(v, 1) for c in LineString(q.coords).simplify(0.12).coords[:-1] for v in c] for q, k in rings]
     fore = unary_union([placed(MODELS["uiu"]["half"], MODELS["uiu"]["x"], MODELS["uiu"]["y"], MODELS["uiu"]["turn"], 9),
                         placed(MODELS["umch"]["half"], MODELS["umch"]["x"], MODELS["umch"]["y"], MODELS["umch"]["turn"], 9),
                         placed(MODELS["masjid"]["half"], MODELS["masjid"]["x"], MODELS["masjid"]["y"], MODELS["masjid"]["turn"], 8)])
+    campus, fence, gates = campus_of(d, road_all, water, bank)
+    yard = placed((14, 13), ADDED[1]["x"], ADDED[1]["y"], -ADDED[1]["turn"], 6)
+    fore = unary_union([fore, yard, campus.intersection(models["uiu"].buffer(17))] + [g["apron"] for g in gates])
     fore = fore.difference(unary_union([road_all, houses, water, bank, parking])).intersection(frame)
     used = unary_union([road_all, water, bank, parking, fore])
     lawn_tags = ("leisure=park", "leisure=pitch", "leisure=playground", "leisure=garden", "leisure=golf_course", "landuse=recreation_ground")
@@ -302,7 +344,7 @@ def main():
     keys = np.array(list(old)) if old else np.zeros((0, 2))
     route = LineString(d["routes"]["notun_bazar_to_uiu"]["pts"])
     marks_near = unary_union([route.buffer(75), Point(-1560, -160).buffer(230), Point(1000, -120).buffer(260)])
-    lm_by_osm = {m["osm"]: m for m in d["landmarks"] if m["place_from"] == "osm building outline"}
+    lm_by_osm = {m["osm"]: m for m in d["landmarks"] if m["place_from"] == "osm building outline" and m["osm"] not in NOT_THE_PLACE}
     street_lines = [ln for _, ln, _ in big] + [ln for _, ln, _, _ in small]
     street_half = [r["width"] / 2 for r, _, _ in big] + [r["width"] / 2 for r, _, _, _ in small]
     street_main = [r["cls"] in ("primary", "secondary") for r, _, _ in big] + [False] * len(small)
@@ -355,7 +397,7 @@ def main():
             kind = "shop"
         elif fl <= 1 and p.area < 260 or src.startswith("by eye (tin"):
             kind = "shed"
-        B.append(dict(osm=i["osm"], name=i["name"], use=i["use"], lm=(lm or {}).get("id") or i.get("lm", ""), kind=kind, tin=int(src.startswith("by eye (tin")), floors=int(fl), height=round(fl * FLOOR, 2), height_from=src,
+        B.append(dict(osm=i["osm"], name="" if i["osm"] in NOT_THE_PLACE else i["name"], use=i["use"], lm=(lm or {}).get("id") or i.get("lm", ""), kind=kind, tin=int(src.startswith("by eye (tin")), floors=int(fl), height=round(fl * FLOOR, 2), height_from=src,
                       near=int(marks_near.intersects(p)), pts=ring_out(p.exterior), inner=inner, face=face, trimmed=i["trimmed"], x=round(c.x, 1), y=round(c.y, 1)))
     report["heights"] = dict(how)
     report["kinds"] = dict(collections.Counter(b["kind"] for b in B))
@@ -364,7 +406,7 @@ def main():
 
     # ---------------- decoration
     put = collections.defaultdict(list)
-    keep = unary_union([asphalt, solid.buffer(1.4), water.buffer(0.5)])
+    keep = unary_union([asphalt, solid.buffer(1.4), water.buffer(0.5), yard] + [ln.buffer(0.7) for ln in fence] + [g["apron"].buffer(1.5) for g in gates])
     keep_parts = polys(keep)
     kt = STRtree(keep_parts)
     free = lambda x, y, r=0.0: not any(keep_parts[k].distance(Point(x, y)) <= r for k in kt.query(Point(x, y).buffer(r + 0.01)))
@@ -570,6 +612,9 @@ def main():
         report=report, layers={k: tiles(g) for k, g in layers.items()},
         bank=bank_mesh, shore=edge(water), barrier=barrier, wires=wires, rails=rails, signs=signs, frame_edge=ring_out(frame.exterior),
         curb_walk=edge(walk), curb_median=edge(median), marks=marks,
+        traffic=streets_, strolls=strolls,
+        campus=dict(fence=[[[round(x, 2), round(y, 2)] for x, y in ln.coords] for ln in fence], gates=[{k: v for k, v in g.items() if k != "apron"} for g in gates],
+                    field=next(a["pts"] for a in d["areas"] if a["kind"] == "leisure=playground" and "United" in (a.get("name") or ""))),
         buildings=B, models={k: dict(m, half=list(m["half"])) for k, m in MODELS.items()},
         put={k: [[round(v, 2) if isinstance(v, float) else v for v in q] for q in l] for k, l in put.items()},
         foot_bridges=[dict(osm=r["osm"], pts=r["pts"]) for r in d["roads"] if r["bridge"] and r["cls"] in ("footway", "pedestrian")],

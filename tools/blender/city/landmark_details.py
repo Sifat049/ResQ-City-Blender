@@ -4,7 +4,7 @@ Stage 3: our own models for four landmarks, with real windows, doors, porches an
   vatara_police    from photos (Wikimedia Commons, a news video): gate, cream walls, 3 floors, long windows with grills, porch, courtyard
   madani_hospital  from photos (madanihospital.com, archhms.com): blue glass front, shops below, brick sides, wide tin roof on top
   baridhara_fire   NO photo found. A typical fire station: invented
-  unimart          NO photo of the outside found. A hall with a tin roof (seen on the satellite picture): the front is invented
+  unimart          from photos (Google Maps, December 2026): curved green roof, brick with concrete bands, glass doors. Sizes are estimates
 
 Outline and place are the same as in Stage 2. Inside there is nothing yet: that is Stage 4.
 """
@@ -33,6 +33,8 @@ def materials():
     s.colour(s.tex("signs_landmarks"))
     t = Mat("MAT_lm_tin", 0.5, 0.3)
     t.colour(t.tex("tin_col")).normal("tin_nrm", 0.8)
+    g_ = Mat("MAT_lm_green_tin", 0.45, 0.3)
+    g_.colour(g_.mix("2f7d57", "3a8f66", g_.tex("tin_col"))).normal("tin_nrm", 0.8)
     r = Mat("MAT_lm_roof", 0.92)
     r.colour(r.tex("roof_col"))
     def see_through(name, col, rough, metal, much):
@@ -52,11 +54,11 @@ def materials():
         return q.m
     m = [paint("MAT_lm_cream", "ece2c8", "cbbf9f"), paint("MAT_lm_white", "eeeeea", "cfccc2"), g.m, see_through("MAT_lm_blue_glass", "2f6fb0", 0.05, 0.45, 0.75), see_through("MAT_lm_dark_glass", "1c262b", 0.07, 0.1, 0.85),
          plain("MAT_lm_alu", "b9bec1", 0.35, 0.8), plain("MAT_lm_grill", "3a3f40", 0.5, 0.5), plain("MAT_lm_red", "b3201c", 0.42), plain("MAT_lm_gate_grey", "7d8f98", 0.5, 0.3), s.m, t.m, r.m,
-         plain("MAT_lm_inside", "17181a", 0.95), plain("MAT_lm_step", "4a4644", 0.6), plain("MAT_lm_shutter", "5f93ab", 0.45, 0.4), plain("MAT_lm_green", "1d6b43", 0.5), paint("MAT_lm_concrete", "b5b0a5", "8f8a80")]
+         plain("MAT_lm_inside", "17181a", 0.95), plain("MAT_lm_step", "4a4644", 0.6), plain("MAT_lm_shutter", "5f93ab", 0.45, 0.4), plain("MAT_lm_green", "1d6b43", 0.5), paint("MAT_lm_concrete", "b5b0a5", "8f8a80"), g_.m]
     return m
 
 
-CREAM, WHITE, BRICK, BLUE, GLASS, ALU, GRILL, RED, GATE, SIGN, TIN, ROOF, DARK, STEP, SHUT, GREEN, CONC = range(17)
+CREAM, WHITE, BRICK, BLUE, GLASS, ALU, GRILL, RED, GATE, SIGN, TIN, ROOF, DARK, STEP, SHUT, GREEN, CONC, GROOF = range(18)
 SIGNS = dict(gate=0, porch=1, hospital=2, fire=3, unimart=4, tall=5)                 # rows in signs_landmarks.jpg
 
 
@@ -266,7 +268,7 @@ def madani_hospital(b, m):
     H = F * n
     f = Side(me, p[0], p[1])
     L = f.L
-    f.wall(0, L, 0, F, [(0.6, 5.6, 0.75, 2.9, "shutter"), (6.4, 9.4, 0.75, 2.9, "shutter"), (10.4, 14.4, 0.75, 2.9, "glassdoor"), (15.4, L - 0.7, 0.75, 2.9, "shutter")], CONC)
+    f.wall(0, L, 0, F, [(0.6, 5.6, 0.75, 2.9, "shutter"), (6.4, 9.4, 0.75, 2.9, "shutter"), (10.4, 14.4, 0.75, 2.9, "open" if INSIDE else "glassdoor"), (15.4, L - 0.7, 0.75, 2.9, "shutter")], CONC)
     for i in range(4):                                                         # black steps
         f.box(0.4, L - 0.4, 0, 1.4 - i * 0.32, i * 0.18, (i + 1) * 0.18, STEP)
     z0 = F + 0.25
@@ -370,48 +372,77 @@ def baridhara_fire(b, m):
 
 
 def unimart(b, m):
+    """From the photos on Google Maps: hall under a curved green metal roof, red brick with grey concrete bands, glass doors in the middle,
+    orange and white letters, a lower brick part with a flat roof on the right, a tin canopy. Sizes are estimates."""
     me = Mesh(*m)
     p = [tuple(q) for q in b["pts"]]
     p = p if sum(a[0] * c[1] - c[0] * a[1] for a, c in zip(p, p[1:] + p[:1])) > 0 else p[::-1]
-    k = max(range(4), key=lambda i: (b["face"][i], math.dist(p[i], p[(i + 1) % 4])))
+    k = max(range(4), key=lambda i: p[i][1] + p[(i + 1) % 4][1])                 # the front looks north, to the lane
     p = p[k:] + p[:k]
-    H, top, D = 5.4, 7.6, math.dist(p[1], p[2])
-    f = Side(me, p[0], p[1])
-    L = f.L
-    n = 9
-    holes = [(L * j / n + 0.35, L * (j + 1) / n - 0.35, 0.12, 3.6, "glassdoor") for j in range(n)]
-    f.wall(0, L, 0, H, holes, WHITE)
-    f.box(0, L, 0, 0.5, 3.9, H + 1.0, WHITE)                                   # board above the windows
-    f.box(0, L, 0, 0.56, 3.9, 4.08, RED)
-    f.sign(L / 2 - 6, L / 2 + 6, 4.45, 5.95, 0.52, SIGNS["unimart"])
-    f.box(L / 2 - 5, L / 2 + 5, 0.5, 4.2, 3.55, 3.85, WHITE, ALU)
-    for x in (L / 2 - 4.7, L / 2 + 4.5):
-        f.box(x, x + 0.2, 3.7, 3.9, 0, 3.55, ALU)
-    for i in range(7):                                                         # shopping carts, only simple frames
-        x, o = L / 2 + 6.0 + i * 0.32, 1.2
-        f.box(x, x + 0.03, o, o + 0.5, 0.35, 0.95, ALU)
-        f.box(x, x + 0.7, o, o + 0.03, 0.9, 0.94, ALU)
-        f.box(x, x + 0.7, o + 0.47, o + 0.5, 0.9, 0.94, ALU)
-    for i in (1, 2, 3):
-        s = Side(me, p[i], p[(i + 1) % 4])
-        w = max(3, round(s.L / 5))
-        s.wall(0, s.L, 0, H, [(s.L * j / w + 1.4, s.L * (j + 1) / w - 1.4, 3.3, 4.4, "plain") for j in range(w)] + ([(1.0, 4.4, 0.05, 3.0, "shutter")] if i == 2 else []), WHITE)
-        s.box(0, s.L, 0, 0.08, 0, 1.0, BRICK)
-        if i != 2:                                                             # gable
-            me.face([s.at(0, H), s.at(s.L, H), s.at(s.L / 2, top)], None, WHITE)
-    A = f.at
-    for o0, o1, z0, z1 in ((0.0, -D / 2, H, top), (-D / 2, -D - 0.6, top, H - 0.12)):
-        for up in (0.10, 0.04):
-            q = [(-0.6, o0, z0), (L + 0.6, o0, z0), (L + 0.6, o1, z1), (-0.6, o1, z1)]
-            me.face([A(s, z + up, o) for s, o, z in q], [(s / 4, o / 4) for s, o, z in q], TIN)
-    for i in range(5):                                                         # round air outlets on the ridge
-        q = A(L * (i + 0.5) / 5, 0, -D / 2)
-        me.tube((q[0], q[1], top), (q[0], q[1], top + 0.5), 0.28, n=10, mat=ALU)
-        me.tube((q[0], q[1], top + 0.5), (q[0], q[1], top + 0.75), 0.42, 0.12, 10, ALU, True)
+    f, back, D = Side(me, p[0], p[1]), Side(me, p[2], p[3]), math.dist(p[1], p[2])
+    L, W, H, top, low = f.L, f.L - 6.1, 5.0, 8.4, 4.95                           # the hall is W wide, the rest is the lower part
+    arch = lambda s: H + (top - H) * math.sin(math.pi * min(1, max(0, s / W))) ** 0.8
+    n = 24
+    S = [W * i / n for i in range(n + 1)]
+    kind = "open" if INSIDE else "glassdoor"
+    mid = W / 2
+    f.wall(0, W, 0, H, [(mid - 6.4, mid - 2.0, 0.12, 3.2, "glassdoor"), (mid - 1.8, mid + 1.8, 0.12, 3.2, kind), (mid + 2.0, mid + 6.4, 0.12, 3.2, "glassdoor"), (1.0, 3.0, 1.0, 3.2, "plain"), (W - 3.0, W - 1.0, 1.0, 3.2, "plain")], BRICK)
+    for a, c in zip(S, S[1:]):                                                 # the round gable
+        for side, turn in ((f, 1), (back, -1)):
+            u = (a, c) if turn > 0 else (L - c, L - a)
+            z = (arch(a), arch(c)) if turn > 0 else (arch(c), arch(a))
+            me.face([side.at(u[0], H), side.at(u[1], H), side.at(u[1], z[1]), side.at(u[0], z[0])], [(u[0], H), (u[1], H), (u[1], z[1]), (u[0], z[0])], BRICK)
+            me.face([side.at(u[0], z[0] - 0.42, 0.06), side.at(u[1], z[1] - 0.42, 0.06), side.at(u[1], z[1], 0.06), side.at(u[0], z[0], 0.06)], None, CONC)      # grey band under the roof
+    for a, c in zip(S, S[1:]):                                                 # the roof: green metal, bent
+        for up, mat in ((0.06, GROOF), (-0.02, WHITE)):
+            q = [f.at(a, arch(a) + up, 0.7), f.at(c, arch(c) + up, 0.7), f.at(c, arch(c) + up, -D - 0.5), f.at(a, arch(a) + up, -D - 0.5)]
+            me.face(q if up > 0 else q[::-1], [(0, a / 4), (0, c / 4), (D / 4, c / 4), (D / 4, a / 4)] if up > 0 else None, mat)
+        me.face([f.at(a, arch(a) - 0.16, 0.72), f.at(c, arch(c) - 0.16, 0.72), f.at(c, arch(c) + 0.08, 0.72), f.at(a, arch(a) + 0.08, 0.72)], None, GREEN)
+    for z in (0.0, 3.55, H - 0.3):                                             # concrete bands
+        f.box(0, L, 0, 0.09, z, z + (0.45 if z else 0.6), CONC) if z else [f.box(u0, u1, 0, 0.09, 0, 0.6, CONC) for u0, u1 in ((0, mid - 6.5), (mid + 6.5, W), (W, L - 4.4), (L - 1.6, L))]
+    for s in (0.0, mid - 6.95, mid + 6.5, W - 0.45, L - 0.45):
+        f.box(s, s + 0.45, 0, 0.14, 0, H, CONC)
+    f.box(mid - 5.6, mid + 5.6, 0.05, 0.3, 5.15, 6.55, GRILL)
+    f.sign(mid - 5.5, mid + 5.5, 5.2, 6.5, 0.31, SIGNS["unimart"])
+    for a, c, z in ((mid - 7.2, mid + 7.2, 3.62),):                            # canopy of tin on thin posts
+        for i in range(8):
+            u0, u1 = a + (c - a) * i / 8, a + (c - a) * (i + 1) / 8
+            me.face([f.at(u0, z - 0.35, 2.6), f.at(u1, z - 0.35, 2.6), f.at(u1, z, 0.1), f.at(u0, z, 0.1)], [(u0 / 4, 0), (u1 / 4, 0), (u1 / 4, 0.6), (u0 / 4, 0.6)], TIN)
+            me.face([f.at(u0, z - 0.38, 2.6), f.at(u0, z - 0.03, 0.1), f.at(u1, z - 0.03, 0.1), f.at(u1, z - 0.38, 2.6)], None, WHITE)
+        f.box(a, c, 2.52, 2.6, z - 0.5, z - 0.33, GREEN)
+        for i in range(5):
+            u = a + 0.1 + (c - a - 0.3) * i / 4
+            f.box(u, u + 0.1, 2.45, 2.55, 0, z - 0.4, GRILL)
+    for i in range(9):                                                         # shopping trolleys, only simple frames
+        x, o = mid + 3.0 + i * 0.3, 1.0
+        f.box(x, x + 0.03, o, o + 0.5, 0.4, 0.98, ALU)
+        f.box(x, x + 0.75, o, o + 0.03, 0.92, 0.96, ALU)
+        f.box(x, x + 0.75, o + 0.47, o + 0.5, 0.92, 0.96, ALU)
+        f.box(x, x + 0.7, o, o + 0.5, 0.36, 0.40, ALU)
+    # the lower part on the right
+    f.wall(W, L, 0, low, [(L - 4.3, L - 1.7, 1.0, 2.9, "plain")], BRICK)
+    right = Side(me, p[1], p[2])
+    right.wall(0, right.L, 0, low, [(2.2, 5.6, 1.4, 2.9, "plain"), (9.6, 11.6, 1.4, 2.9, "plain")], BRICK)
+    back.wall(0, L - W, 0, low, [(1.2, 4.2, 0.05, 3.0, "open" if INSIDE else "shutter")], BRICK)
+    back.wall(L - W, L, 0, H, [], BRICK)
+    left = Side(me, p[3], p[0])
+    w = max(3, round(left.L / 5))
+    left.wall(0, left.L, 0, H, [(left.L * j / w + 1.4, left.L * (j + 1) / w - 1.4, 3.6, 4.5, "plain") for j in range(w)], BRICK)
+    s = Side(me, f.at(W, 0)[:2], f.at(W, 0, -D)[:2])                             # the hall above the lower roof
+    s.quad(0, D, low, H, 0, BRICK)
+    r = [f.at(W, 0)[:2], p[1], p[2], back.at(L - W, 0)[:2]]
+    me.face([(*q, low) for q in r], [(q[0] / 10, q[1] / 10) for q in r], ROOF)
+    f.box(W - 0.1, L + 0.5, -0.1, 0.55, low, low + 0.35, CONC)
+    right.box(-0.5, D + 0.3, -0.1, 0.4, low, low + 0.35, CONC)
+    back.box(-0.4, L - W, -0.1, 0.3, low, low + 0.35, CONC)
+    left.box(0, left.L, 0, 0.08, 3.0, 3.35, CONC)
+    for i in range(3):                                                         # air conditioners on the lower roof
+        q = f.at(W + 3.4, low, -5.0 - i * 5)
+        me.box((q[0], q[1], low), (1.3, 0.9, 1.0), math.atan2(f.u[1], f.u[0]), WHITE)
     return me
 
 
-FROM = dict(vatara_police="photos", madani_hospital="photos", baridhara_fire="invented, no photo found", unimart="hall: satellite picture, front: invented")
+FROM = dict(vatara_police="photos", madani_hospital="photos", baridhara_fire="invented, no photo found", unimart="photos, place: Google Maps pin, sizes estimated")
 
 
 def keep_free(d):
@@ -423,7 +454,7 @@ def keep_free(d):
         p = lm[k]
         if f is None:
             e = [(p[i], p[(i + 1) % len(p)]) for i in range(len(p))]
-            f = (*max(e, key=lambda q: (math.dist(*q) > 40) * (q[0][1] + q[1][1] + 1000)), 14)
+            f = (*max(e, key=lambda q: q[0][1] + q[1][1]), 9)
         a, c = f[0], f[1]
         L = math.dist(a, c)
         u = ((c[0] - a[0]) / L, (c[1] - a[1]) / L)

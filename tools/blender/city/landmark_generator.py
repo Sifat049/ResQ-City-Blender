@@ -61,7 +61,7 @@ def build(d):
         k = o.name.split(".")[0].replace("LANDMARK_", "")
         m = d["models"][k]
         coll("IMPORTANT_LANDMARKS").objects.link(o)
-        o.location, o.rotation_euler = (m["x"], m["y"], 0.06), (0, 0, -math.radians(m["turn"]))
+        o.location, o.rotation_euler = (m["x"], m["y"], m["z"]), (0, 0, -math.radians(m["turn"]))
         o["place"], o["front_looks_to_degrees"] = NAMES[k], m["turn"]
 
 

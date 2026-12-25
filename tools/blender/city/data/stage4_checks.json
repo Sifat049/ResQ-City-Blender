@@ -1,10 +1,10 @@
 {
- "osm road lines that lie on the asphalt, %": 100.0,
+ "osm road lines that lie on the asphalt, %": 99.69,
  "the same for wide roads, %": 100.0,
- "asphalt that is one connected piece, %": 97.18,
- "points of the main osm network on that piece, %": 100.0,
- "route notun_bazar_to_uiu on asphalt, %": 100.0,
- "route fire_station_to_uiu on asphalt, %": 100.0,
+ "asphalt that is one connected piece, %": 97.17,
+ "points of the main osm network on that piece, %": 98.97,
+ "route notun_bazar_to_uiu on asphalt, %": 96.1,
+ "route fire_station_to_uiu on asphalt, %": 96.0,
  "buildings compared": 4902,
  "outlines that are the same as on osm (over 97 % overlap)": 4506,
  "outlines cut at a road or neighbour": 396,
@@ -13,17 +13,17 @@
   0.6,
   7.13
  ],
- "wall corners of the plan that are missing in the blender file": "0 of 21763",
+ "wall corners of the plan that are missing in the blender file": "0 of 21767",
  "osm buildings in the scene": "4902 of 4979",
  "osm buildings left out (smaller than 9 m2 after the road was cut out, or fully on a road)": 70,
  "osm buildings replaced by a real model": 7,
  "pairs of buildings that stand in each other": 0,
  "buildings that stand on asphalt": 0,
- "uiu: middle of the model to the verified place, m": 7.6,
+ "uiu: middle of the model to the verified place, m": 2.7,
  "umch: middle of the model to the verified place, m": 3.1,
  "masjid: middle of the model to the verified place, m": 2.3,
  "unimart: height m, wall corners at most this far from the plan m": [
-  8.4,
+  8.5,
   0.0
  ],
  "madani_hospital: height m, wall corners at most this far from the plan m": [
@@ -38,18 +38,18 @@
   17.5,
   4.6
  ],
- "uiu: part of the osm outline that is covered by the model, %": 100.0,
+ "uiu: part of the osm outline that is covered by the model, %": 98.7,
  "scale: police station to uiu, m in blender / on the globe": [
   2636.1,
   2633.1
  ],
- "objects in the scene": 531,
- "copies (instances)": 27879,
- "triangles stored in the file": 3235618,
- "triangles in a picture, with all copies": 33547859,
- "triangles in the viewport, with all copies": 14050686,
- "pictures (textures), MB in memory": 273,
- "size of resq_city.blend, MB": 97.4,
+ "objects in the scene": 532,
+ "copies (instances)": 27925,
+ "triangles stored in the file": 3257136,
+ "triangles in a picture, with all copies": 34587178,
+ "triangles in the viewport, with all copies": 14128570,
+ "pictures (textures), MB in memory": 281,
+ "size of resq_city.blend, MB": 98.8,
  "plan": {
   "osm_buildings": 4979,
   "replaced_by_models": [
@@ -82,7 +82,7 @@
     "umch"
    ]
   ],
-  "small_streets_km": 48.8,
+  "small_streets_km": 48.6,
   "small_streets_narrowed_km": 21.5,
   "small_street_width_m": {
    "min": 2.6,
@@ -167,32 +167,32 @@
    "osm": 7,
    "estimated (from the size)": 157,
    "by eye (tin roof on the satellite picture)": 28,
-   "by eye": 1
+   "by eye": 2
   },
   "kinds": {
    "house": 4196,
    "landmark": 10,
    "institution": 8,
    "shop": 172,
-   "shed": 517
+   "shed": 518
   },
-  "buildings_in_the_scene": 4903,
-  "buildings_with_detail": 943,
+  "buildings_in_the_scene": 4904,
+  "buildings_with_detail": 944,
   "area_m2": {
-   "asphalt": 368032,
-   "walk": 79246,
+   "asphalt": 367186,
+   "walk": 79454,
    "median": 12890,
    "path": 2231,
-   "town": 1152715,
-   "field": 1614876,
-   "lawn": 81859,
+   "town": 1153461,
+   "field": 1612707,
+   "lawn": 81276,
    "water": 88402,
    "parking": 2224,
-   "fore": 27520
+   "fore": 30164
   },
   "area_check": {
    "frame": 3450422,
-   "layers_with_houses": 3453291
+   "layers_with_houses": 3453290
   }
  },
  "failed": [],
@@ -238,16 +238,16 @@
  },
  "insides, unimart": {
   "floors": 1,
-  "rooms": 6,
-  "doors": 5,
+  "rooms": 8,
+  "doors": 7,
   "stairs": 0,
-  "exits": 4,
+  "exits": 2,
   "rooms_not_reachable_on_foot": [],
   "rooms_without_way_in_graph": [],
   "rooms_with_only_one_stair_or_exit": [],
   "rooms_with_a_closed_corner": [],
-  "longest_way_out_m": 26.6,
-  "longest_way_starts_in": "floor 0: Shop"
+  "longest_way_out_m": 30.3,
+  "longest_way_starts_in": "floor 0: Cold room"
  },
  "insides, uiu": {
   "floors": 13,
@@ -260,7 +260,7 @@
   "rooms_with_only_one_stair_or_exit": [],
   "rooms_with_a_closed_corner": [],
   "longest_way_out_m": 202.9,
-  "longest_way_starts_in": "floor 12: Corridor south"
+  "longest_way_starts_in": "floor 12: Corridor north"
  },
  "insides: step height cm, lowest and highest": [
   15.9,

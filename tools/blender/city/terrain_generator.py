@@ -23,7 +23,7 @@ def materials():
     g.colour(c).normal("ground_nrm", 0.6)
     m["town"] = g.m
     g = Mat("MAT_forecourt", 0.8, spec=0.35)
-    g.colour(g.mix(g.tex("pavers_col"), (0.62, 0.58, 0.54), 0.40)).normal("pavers_nrm", 0.5)
+    g.colour(g.tex("paving_col")).normal("paving_nrm", 0.5)
     m["fore"] = g.m
     g = Mat("MAT_car_park", 0.88, spec=0.35)
     g.colour(g.mix(g.tex("asphalt_col"), (0.52, 0.52, 0.52), 0.35)).normal("asphalt_nrm", 0.5)

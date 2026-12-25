@@ -23,6 +23,7 @@ import bpy                                                                    # 
 from mathutils import Vector                                                  # noqa: E402
 
 import building_generator                                                     # noqa: E402
+import campus_generator                                                       # noqa: E402
 import environment_generator                                                  # noqa: E402
 import interior_generator                                                     # noqa: E402
 import landmark_details                                                       # noqa: E402
@@ -42,12 +43,14 @@ CAMERAS = {
     "2_aerial": dict(at=(-1885, -330, 128), look=(-1300, -105, -22), lens=30, size=(16, 9)),
     "3_street": dict(at=(-975.5, -88.2, 2.8), look=(-868, -69, 8.0), lens=24, size=(16, 9)),
     "4_notun_bazar": dict(at=(-1735, -300, 92), look=(-1572, -150, 6), lens=28, size=(16, 9)),
-    "5_uiu": dict(at=(800, -318, 78), look=(958, -100, 16), lens=27, size=(16, 9)),
+    "5_uiu": dict(at=(1010, -292, 46), look=(1066, -170, 16), lens=24, size=(16, 9)),
+    "5b_uiu_field": dict(at=(985, 40, 38), look=(1056, -125, 18), lens=26, size=(16, 9)),
     # Stage 3: the landmarks from close
     "6_police": dict(at=(-1557, -147, 7.5), look=(-1571, -181, 4.6), lens=24, size=(16, 9)),
     "7_fire_station": dict(at=(-1577, -160, 9), look=(-1558, -131, 5.5), lens=26, size=(16, 9)),
     "8_madani_hospital": dict(at=(-1326, -65.5, 4), look=(-1347.5, -57, 9.5), lens=16, bright=0.75, size=(16, 9)),
-    "9_unimart": dict(at=(946, -195, 7), look=(953.5, -223, 3.6), lens=20, size=(16, 9)),
+    "9_unimart": dict(at=(957, -151, 7), look=(965.5, -180, 4.0), lens=20, size=(16, 9)),
+    "10_uiu_gate": dict(at=(1043.5, -227.5, 2.2), look=(1057, -203, 6.5), lens=18, size=(16, 9)),
 }
 
 # Stage 4: insides. inside: building, floor, then (s, t, height) in the axes of the building (see interior_plan.py)
@@ -59,13 +62,13 @@ INSIDE = {
     "in_hospital_ward": ("madani_hospital", 2, (10.5, 11.2, 1.65), (2.0, 15.5, 0.8), 17),
     "in_hospital_ot": ("madani_hospital", 3, (10.5, 16.8, 1.75), (4.0, 12.6, 0.9), 17),
     "in_hospital_corridor": ("madani_hospital", 1, (12.4, 1.0, 1.65), (12.3, 20.0, 1.3), 20),
-    "in_unimart": ("unimart", 0, (4.0, 3.2, 2.4), (30.0, 9.5, 0.9), 18),
+    "in_unimart": ("unimart", 0, (1.6, 1.4, 2.4), (18.0, 14.0, 0.9), 18),
     "in_uiu_class": ("uiu", 3, (25.4, 11.2, 1.75), (18.0, 2.0, 0.9), 17),
     "in_uiu_lab": ("uiu", 3, (-9.8, 0.5, 1.7), (-17.0, 12.0, 0.8), 17),
     "in_uiu_library": ("uiu", 2, (-9.8, 0.5, 1.7), (-17.0, 12.0, 0.8), 17),
     "in_uiu_stairs": ("uiu", 3, (-1.4, 23.0, 1.7), (-1.4, 16.0, 1.2), 17),
     "in_uiu_corridor": ("uiu", 3, (-20.0, -2.4, 1.7), (30.0, -2.0, 1.3), 20),
-    "cut_police": ("vatara_police", 0, None, None, 28.5, (1, 1)), "cut_fire": ("baridhara_fire", 1, None, None, 30, (2, 1)), "cut_hospital": ("madani_hospital", 2, None, None, 33.5, (3, 4)), "cut_unimart": ("unimart", 0, None, None, 50, (5, 2)), "cut_uiu": ("uiu", 3, None, None, 80, (5, 4)),
+    "cut_police": ("vatara_police", 0, None, None, 28.5, (1, 1)), "cut_fire": ("baridhara_fire", 1, None, None, 30, (2, 1)), "cut_hospital": ("madani_hospital", 2, None, None, 33.5, (3, 4)), "cut_unimart": ("unimart", 0, None, None, 30, (1, 1)), "cut_uiu": ("uiu", 3, None, None, 80, (5, 4)),
 }
 
 
@@ -252,7 +255,7 @@ def main():
         d = load_layout()
         landmark_details.INSIDE = True
         scene = new_scene()
-        for name, f in (("terrain", terrain_generator.build), ("roads", road_generator.build), ("buildings", building_generator.build), ("landmarks", landmark_generator.build), ("details", landmark_details.build), ("interiors", interior_generator.build), ("environment", environment_generator.build)):
+        for name, f in (("terrain", terrain_generator.build), ("roads", road_generator.build), ("buildings", building_generator.build), ("landmarks", landmark_generator.build), ("details", landmark_details.build), ("campus", campus_generator.build), ("interiors", interior_generator.build), ("environment", environment_generator.build)):
             t = time.time()
             r = f(d)
             print(f"{name:12}{time.time() - t:6.1f} s", r if isinstance(r, dict) else "", flush=True)

@@ -1,6 +1,8 @@
 // The stage: renderer, camera, afternoon sun, sky and haze. The sun stands where it stands in the Blender file (222 degrees, 40 degrees high).
 import * as T from '../lib/three.bundle.js';
 
+/** Browsers keep models, pictures and plans for a day. A new number here makes them fetch the new ones: raise it after every run of export_web.py. */
+export const NEW = '?v=2';
 export const phone = matchMedia('(pointer: coarse)').matches;
 /** What is drawn how far (metres). "step down" happens in main.js when the pictures come too slowly. */
 export const LEVELS = [

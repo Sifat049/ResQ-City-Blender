@@ -404,6 +404,7 @@ def vehicles(d):
         for q in range(n):
             s, off = L / 2 + (q - (n - 1) / 2) * gap, 4.9 if kind == "fire" else 3.2
             if kind == "fire":
+                s = (3.1, 14.7, 20.5)[q]                                       # in front of the closed doors; the second door is open
                 V.append(dict(p=(a[0] + u[0] * s + o[0] * off, a[1] + u[1] * s + o[1] * off, 0.17), rot=(0, 0, math.atan2(o[1], o[0])), kind=order[kind]))
             else:
                 V.append(dict(p=(a[0] + u[0] * s + o[0] * 1.7, a[1] + u[1] * s + o[1] * 1.7, 0.17), rot=(0, 0, math.atan2(u[1], u[0])), kind=order[kind]))

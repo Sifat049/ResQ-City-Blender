@@ -8,12 +8,12 @@ Writes the Blender city for the website in web/ (three.js). No game is needed fo
 It runs the same generators as city_assembler.py with the same plan (data/city_layout.json.gz), so every house, tree and car of the
 website stands where it stands in resq_city.blend. It writes
   web/models/city/<column>_<row>.glb   houses of one 250 m square: "walls", "roofs" and "near" (balconies, sun shades, shop signs)
-  web/models/city/lm_<name>.glb        police station, fire station, Madani Hospital
+  web/models/city/lm_<name>.glb        police station, fire station, Madani Hospital, Unimart (doors open), and the fence, gates and field of UIU
   web/models/city/ground.glb           fields, asphalt, lines, footpaths, kerbs, dividers, water with banks, foot bridges
   web/models/city/props.glb            palms, bushes, lamps, poles, benches, bins, signs, bus shelters
   web/data/city.json                   where trees, lamps, cars ... stand, and the outlines of the houses (nobody walks through a wall)
   web/img/city_*.webp                  the pictures
-The insides (Stage 4) are not on the website: buildings are closed there.
+export_live.py adds what moves and the insides: streets as lanes, walking rings, rooms and furniture.
 """
 import collections
 import json
@@ -23,18 +23,23 @@ import sys
 
 import numpy as np
 from PIL import Image
+from shapely.geometry import LineString, Point
+from shapely.strtree import STRtree
 
 import bpy                                                                    # noqa: F401  (first: it brings mathutils)
 from mathutils import Vector
 from mathutils.geometry import tessellate_polygon
 
 import export_game as E
+import campus_generator
+import export_live
 from city_kit import HERE, TEX, load_layout, new_scene
 
 WEB = E.WEB = os.path.join(HERE, "..", "..", "..", "web")
 E.IMAGE["MAT_bank"], E.SCALE["MAT_bank"] = "city_field", 8 / 32
 E.PLAIN.update(MAT_cable=(0.12, 0.12, 0.12), MAT_signal_pole=(0.80, 0.68, 0.16), MAT_signal_red=(0.92, 0.12, 0.10), MAT_signal_amber=(0.30, 0.20, 0.06), MAT_signal_green=(0.05, 0.24, 0.12))
-OWN = dict(police="vatara_police", fire="baridhara_fire", madani="madani_hospital")
+E.PLAIN["MAT_lm_green_tin"], E.IMAGE["MAT_lm_green_tin"], E.SCALE["MAT_lm_green_tin"] = (0.42, 0.88, 0.62), "city_tin", 1
+OWN = dict(police="vatara_police", fire="baridhara_fire", madani="madani_hospital", unimart="unimart")
 SKIP = ("OUTSIDE", "GROUND_under")
 r1, r2 = (lambda v: round(float(v), 1)), (lambda v: round(float(v), 2))
 
@@ -76,24 +81,28 @@ def triangles(o):
     return res
 
 
-def by_picture(o):
+def by_picture(o, glass=False):
     parts = collections.defaultdict(list)
     for m, q in triangles(o).items():
-        parts[m if m in E.IMAGE else "plain"].append(q)
+        parts[m if m in E.IMAGE else "glass" if glass and m.endswith("_glass") else "plain"].append(q)
     return parts
+
+
+def own_model(name, me, packer):
+    nodes = [("glass" if m == "glass" else "walls", E.IMAGE.get(m, m), m in E.IMAGE, E.join(q), (0, 0)) for m, q in by_picture(E.Caught(me, "lm", "", None), True).items()]
+    print(name, *E.pack("lm_" + name, nodes, packer, "-vpf", "-vtf"), "triangles, bytes")
 
 
 def houses(d, packer):
     E.building_generator.build(d)
     lm, mats = {b["lm"]: b for b in d["buildings"] if b["lm"]}, E.landmark_details.materials()
+    E.landmark_details.INSIDE = True                                           # open doors, and glass that you can look out of
     for name, k in OWN.items():
-        me = getattr(E.landmark_details, k)(lm[k], mats)
-        nodes = [("walls", E.IMAGE.get(m, m), m in E.IMAGE, E.join(q), (0, 0)) for m, q in by_picture(E.Caught(me, "lm", "", None)).items()]
-        print(name, *E.pack("lm_" + name, nodes, packer, "-vpf", "-vtf"), "triangles, bytes")
+        own_model(name, getattr(E.landmark_details, k)(lm[k], mats), packer)
+    campus, stops = campus_generator.make(d, mats)
+    own_model("campus", campus, packer)
     x0, y0, T = d["meta"]["x0"], d["meta"]["y0"], d["meta"]["tile"]
     square = lambda x, y: f"{int((x - x0) // T):02d}_{int((y - y0) // T):02d}"
-    u = lm["unimart"]
-    E.landmark_details.unimart(u, mats).build("BLD_walls_" + square(u["x"], u["y"]), "")
     tiles, group = collections.defaultdict(lambda: collections.defaultdict(list)), dict(BLD_walls="walls", BLD_roofs="roofs", BLD_detail="near")
     for o in E.CAUGHT:
         k = o.name.rsplit("_", 2)
@@ -107,7 +116,7 @@ def houses(d, packer):
         a, b = E.pack(t, [(g, E.IMAGE.get(m, m), m in E.IMAGE, E.join(q), mid) for (g, m), q in sorted(parts.items())], packer, "-vp", "16", "-vtf")
         index[t], tri, size = list(mid), tri + a, size + b
     print("houses:", len(index), "squares,", tri, "triangles,", size // 1024, "KB", flush=True)
-    return index
+    return index, stops
 
 
 def ground(d, packer):
@@ -189,9 +198,11 @@ def things(d, packer):
 
 def outlines(d):
     """Walls for walking: [height, x, y, x, y ...] of every house."""
-    out = [[r1(b["height"]), *(r1(v) for p in b["pts"] for v in p)] for b in d["buildings"]]
+    out = [[r1(b["height"]), *(r1(v) for p in b["pts"] for v in p)] for b in d["buildings"] if b["lm"] not in OWN.values()]     # those have open doors: export_live.py
     shapes = json.load(open(os.path.join(HERE, "..", "outlines.json")))
     for k, m in d["models"].items():
+        if k == "uiu":
+            continue
         c, s = math.cos(math.radians(m["turn"])), math.sin(math.radians(m["turn"]))
         out.append([40, *(r1(v) for x, y in shapes[k]["outline"] for v in (m["x"] + x * c + y * s, m["y"] - x * s + y * c))])
     return out
@@ -203,10 +214,14 @@ def main():
     pictures()
     d = load_layout()
     new_scene()
-    index = houses(d, packer)
+    index, stops = houses(d, packer)
     ground(d, packer)
+    # cars on the wider streets drive (web/js/traffic.js), the others are parked
+    lines = STRtree([LineString(q["pts"]).buffer(q["half"] + 0.4) for q in d["traffic"]])
+    d["put"]["car"] = [c for c in d["put"]["car"] if not len(lines.query(Point(c[0], c[1]), "intersects"))]
     put, cars = things(d, packer)
-    at = {k: [m["x"], m["y"], m["turn"]] for k, m in d["models"].items()}
+    export_live.main(d, packer, stops, triangles)
+    at = {k: [m["x"], m["y"], m["turn"], m["z"]] for k, m in d["models"].items()}
     box = [r2(d["meta"][k]) for k in ("x0", "y0", "x1", "y1")]
     path = os.path.join(WEB, "data", "city.json")
     json.dump(dict(box=box, tiles=index, models=at, put=put, cars=cars, wires=[[r2(v) for v in w] for w in d["wires"]], shore=[[r1(v) for p in line for v in p] for line in d["shore"]], walls=outlines(d)), open(path, "w"), separators=(",", ":"))

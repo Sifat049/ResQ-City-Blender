@@ -1,5 +1,7 @@
 # ResQ City in Blender: Stage 3, the important buildings
 
+> **Changed on 25 December 2026:** Unimart was in the wrong hall and its front was invented. It is now at the right place and follows photos, see [`website.md`](website.md).
+
 Date: 24 December 2026. Stage 3 of 6. Stage 1 (map data) and Stage 2 (city) are kept; the same `resq_city.blend` now has better buildings.
 
 ## What is new
