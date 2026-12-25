@@ -1,34 +1,38 @@
-// The insides of UIU, the police station, the fire station, Madani Hospital and Unimart: rooms, furniture, stairs, lifts.
-// A building has its own axes: s along the front, t into the building (as in tools/blender/city/interior_plan.py).
+// The insides of UIU, the mosque, the police station, the fire station, Madani Hospital and Unimart: rooms, furniture, stairs, lifts.
+// A building has its own axes: s along the front, t into the building (as in tools/blender/city/interior_plan.py and masjid_interior.py).
 import * as T from '../lib/three.bundle.js';
 import { NEW, camera, quality, redoShadows, scene } from './scene.js';
 import { DATA, LIVE, each, loose, model } from './city.js';
-import { holes, light, room } from './materials.js';
+import { hollow, holes, light, opened, room } from './materials.js';
 
 const [LAND, LAND2, WALL] = LIVE.inside.land, KINDS = LIVE.inside.kinds, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-export const NAMES = { uiu: 'UIU', vatara_police: 'Vatara Police Station', baridhara_fire: 'Fire Station', madani_hospital: 'Madani Hospital', unimart: 'Unimart' };
-export const buildings = Object.entries(LIVE.inside.list).map(([id, [ox, oy, ux, uy, vx, vy, X, Y]]) => {
+export const NAMES = { uiu: 'UIU', vatara_police: 'Vatara Police Station', baridhara_fire: 'Fire Station', madani_hospital: 'Madani Hospital', unimart: 'Unimart', masjid: 'Masjid Al Mustafa' };
+export const buildings = Object.entries(LIVE.inside.list).map(([id, [ox, oy, ux, uy, vx, vy, X, Y, parts]]) => {
   const g = new T.Group(); g.position.set(ox, 0, -oy); g.rotation.y = Math.atan2(uy, ux); g.updateMatrixWorld(true); scene.add(g);
-  return { id, name: NAMES[id], ox, oy, ux, uy, vx, vy, box: X ? [0, 0, X, Y] : [-48, -48, 48.5, 46], g, plan: null, asked: false, floors: [] };
+  return { id, name: NAMES[id], ox, oy, ux, uy, vx, vy, box: X ? [0, 0, X, Y] : [-48, -48, 48.5, 46], parts: parts || [X ? [0, 0, X, Y] : [-48, -48, 48.5, 46]], g, plan: null, asked: false, floors: [] };
 });
 /** From the city into the axes of the building, and back. z is three.js (south). */
 export const into = (b, x, z) => { const dx = x - b.ox, dy = -z - b.oy; return [dx * b.ux + dy * b.uy, dx * b.vx + dy * b.vy]; };
 export const outOf = (b, s, t) => [b.ox + b.ux * s + b.vx * t, -(b.oy + b.uy * s + b.vy * t)];
-export const away = (b, x, z) => { const [s, t] = into(b, x, z), q = b.box; return Math.hypot(Math.max(q[0] - s, 0, s - q[2]), Math.max(q[1] - t, 0, t - q[3])); };
+/** Metres to the building; 0: you are in it. */
+export const away = (b, x, z) => { const [s, t] = into(b, x, z); let d = 1e9; for (const q of b.parts) d = Math.min(d, Math.hypot(Math.max(q[0] - s, 0, s - q[2]), Math.max(q[1] - t, 0, t - q[3]))); return d; };
 
-// ------------------------------------------------------------------ the ground of UIU: paving and steps
-const U = LIVE.uiu, HIGH = Uint8Array.from(atob(U.z), c => c.charCodeAt(0)), uiu = buildings.find(b => b.id === 'uiu');
+// ------------------------------------------------------------------ the ground of UIU and of the mosque: paving and steps
+const heights = z => Uint8Array.from(atob(z), c => c.charCodeAt(0)), U = LIVE.uiu, uiu = buildings.find(b => b.id === 'uiu'), masjid = buildings.find(b => b.id === 'masjid');
+const GROUND = [{ b: uiu, s: U.low, t: U.low, ns: U.n, nt: U.n, step: U.step, a: heights(U.z) }, { b: masjid, ...LIVE.masjid, a: heights(LIVE.masjid.z) }];
 function ground(x, z) {
-  const [s, t] = into(uiu, x, z), i = Math.floor((s - U.low) / U.step), j = Math.floor((t - U.low) / U.step);
-  if (i < 0 || j < 0 || i >= U.n || j >= U.n) return 0;
-  return HIGH[j * U.n + i] / 100;
+  for (const G of GROUND) {
+    const [s, t] = into(G.b, x, z), i = Math.floor((s - G.s) / G.step), j = Math.floor((t - G.t) / G.step);
+    if (i >= 0 && j >= 0 && i < G.ns && j < G.nt) return G.a[j * G.ns + i] / 100;
+  }
+  return 0;
 }
 
 // ------------------------------------------------------------------ files
 let kit = null;
 async function loadKit() {
   const g = await model('city/in_kit'), parts = new Map();
-  each(g, (o, n) => { const [k, what] = n.split('__'); if (!parts.has(k)) parts.set(k, []); parts.get(k).push([loose(o), room(what)]); });
+  each(g, (o, n) => { const [k, what] = n.split('__'); if (!parts.has(k)) parts.set(k, []); parts.get(k).push([loose(o), what]); });
   return KINDS.map(k => parts.get(k) || []);
 }
 /** Where somebody sits on this thing: [x, y, looks to the back?]. */
@@ -48,7 +52,8 @@ async function plan(b) {
     f.stairs = f.rooms.filter(r => r.use === 'stairs'); f.lifts = f.rooms.filter(r => r.use === 'lift');
   }
   b.exits = p.exits; b.plan = p.floors;
-  if (b.id === 'uiu') holes([...p.floors[1].stairs.map(gap), ...p.floors[1].lifts.map(r => r.r)], b, p.floors[p.floors.length - 1].z + 0.2);
+  if (b === masjid) hollow(b);
+  if (b === uiu) holes([...p.floors[1].stairs.map(gap), ...p.floors[1].lifts.map(r => r.r)], b, p.floors[p.floors.length - 1].z + 0.2);
 }
 /** The opening in the floor above a stair: all but the landing at the door. */
 function gap(r) {
@@ -58,12 +63,12 @@ function gap(r) {
 async function floor(b, n) {
   const f = b.floors[n] = { g: new T.Group(), ready: false, people: [] }, P = b.plan[n], M = new T.Matrix4(), Q = new T.Quaternion(), UP = new T.Vector3(0, 1, 0), one = new T.Vector3(1, 1, 1), v = new T.Vector3();
   const g = await model(`city/in_${b.id}_${String(n).padStart(2, '0')}`);
-  each(g, (o, name) => { o.material = room(name); o.receiveShadow = true; o.renderOrder = name === 'glass' ? 3 : 0; });
+  each(g, (o, name) => { o.material = room(name, b === masjid); o.receiveShadow = true; o.renderOrder = name === 'glass' ? 3 : 0; });
   f.g.add(g);
   const by = new Map();
   for (let i = 0; i < P.items.length; i += 5) { const [k, s, t, turn, z] = P.items.slice(i, i + 5); if (!by.has(k)) by.set(k, []); by.get(k).push([s, t, turn * Math.PI / 180, z]); }
-  for (const [k, l] of by) for (const [geo, mat] of kit[k]) {
-    const m = new T.InstancedMesh(geo, mat, l.length);
+  for (const [k, l] of by) for (const [geo, what] of kit[k]) {
+    const m = new T.InstancedMesh(geo, room(what, b === masjid), l.length);
     l.forEach(([s, t, turn, z], i) => m.setMatrixAt(i, M.compose(v.set(s, P.z + z + 0.012, -t), Q.setFromAxisAngle(UP, turn), one)));
     m.receiveShadow = true; m.computeBoundingSphere(); f.g.add(m);
   }
@@ -73,6 +78,8 @@ async function floor(b, n) {
     (SEATS[KINDS[k]] || []).forEach(([x, y, back], j) => { if (chance(i + n * 31, j + k) < many) body(s + x * c - y * q, t + x * q + y * c, turn + (back ? Math.PI : 0), 1, i * 7 + j); });
     (STANDS[KINDS[k]] || []).forEach(([x, y, back, p], j) => { if (chance(i + n * 17, j + k * 3) < p) body(s + x * c - y * q, t + x * q + y * c, turn + back * Math.PI, 0, i * 5 + j + 3); });
   }
+  // the people of the mosque: rows that look to the qibla
+  for (let i = 0; i < (P.people || []).length; i += 4) { const [s, t, turn, low] = P.people.slice(i, i + 4); body(s, t, turn * Math.PI / 180, 0, i * 3 + 5); Object.assign(f.people[f.people.length - 1], { low, man: true }); }
   f.g.visible = false; b.g.add(f.g); f.g.updateMatrixWorld(true); f.ready = true;
 }
 
@@ -123,8 +130,8 @@ export function footing(x, z) {
   const b = here.b; if (!b) return ground(x, z);
   if (here.stair) { const q = flight(b, here.stair.base, here.stair.r), u = clamp((here.stair.x - LAND) / (q.end - LAND), 0, 1), m = (q.z0 + q.z1) / 2; return here.stair.side ? q.z1 - (q.z1 - m) * u : q.z0 + (m - q.z0) * u; }
   if (here.n) return b.plan[here.n].z;
-  if (b === uiu) return ground(x, z);
-  const [s, t] = into(b, x, z), k = b.box, h = b.plan[0].z; if (inside(k, s, t)) return h;
+  if (b === uiu || b === masjid && away(b, x, z) > 0) return ground(x, z);
+  const [s, t] = into(b, x, z), k = b.box, h = b.plan[0].z; if (away(b, x, z) === 0 || inside(k, s, t)) return h;
   for (const [, p, q, w] of b.exits) { const near = Math.hypot(s - p, t - q); if (near < w / 2 + 1.8) return h * clamp(1.15 - away(b, x, z) / 1.5, 0, 1); }      // the steps in front of a door
   return 0;
 }
@@ -133,7 +140,7 @@ export function lift(x, z) { if (!here.b || here.stair) return null; const [s, t
 /** Out of the lift on floor n: where you stand (in the corridor in front of its door), and where you look. */
 export function toFloor(b, n, x, z) {
   const [s, t] = into(b, x, z), P = b.plan[n], old = b.plan[here.n].lifts.reduce((a, q) => { const d = Math.hypot((q.r[0] + q.r[2]) / 2 - s, (q.r[1] + q.r[3]) / 2 - t); return d < a[0] ? [d, q.name] : a; }, [1e9, '']), l = P.lifts.find(q => q.name === old[1]) || P.lifts[0], [a, c, d, e] = l.r, m = (a + d) / 2, k = (c + e) / 2;
-  const way = [...(n ? [[m, c, 0, -1], [m, e, 0, 1]] : [[m, e, 0, 1], [m, c, 0, -1]]), [a, k, -1, 0], [d, k, 1, 0]].map(([p, q, u, v]) => ({ p: p + u * 1.1, q: q + v * 1.1, u, v })).find(o => P.rooms.some(r => /corridor|lobby/.test(r.use) && inside(r.r, o.p, o.q))) || { p: s, q: t, u: 0, v: 1 };
+  const way = [...(n ? [[m, c, 0, -1], [m, e, 0, 1]] : [[m, e, 0, 1], [m, c, 0, -1]]), [a, k, -1, 0], [d, k, 1, 0]].map(([p, q, u, v]) => ({ p: p + u * 1.1, q: q + v * 1.1, u, v })).find(o => P.rooms.some(r => /corridor|lobby|prayer/.test(r.use) && inside(r.r, o.p, o.q))) || { p: s, q: t, u: 0, v: 1 };
   here.b = b; here.n = n; here.stair = null;
   return { at: outOf(b, way.p, way.q), to: outOf(b, way.p + way.u, way.q + way.v) };
 }
@@ -159,11 +166,12 @@ export function show(now, mode) {
     const d = Math.hypot(away(b, x, z), Math.max(0, y - 60));
     if (d < 140 && !b.asked) plan(b).catch(e => { console.warn('inside of ' + b.id + ':', e.message); setTimeout(() => { b.asked = false; }, 8000); });
     if (!b.plan) continue;
-    const seen = d < (b.id === 'uiu' ? 30 : 45), base = here.b === b && mode === 'walk' ? (here.stair ? here.stair.base + (here.stair.side ? 0.6 : 0.4) : here.n) : b.plan.reduce((k, f, i) => f.z - 0.4 < y ? i : k, 0), low = Math.floor(base) - (base % 1 ? 0 : 1), high = Math.ceil(base) + (base % 1 ? 0 : 1);
+    const seen = d < (b.id === 'uiu' ? 30 : b === masjid ? 95 : 45), base = here.b === b && mode === 'walk' ? (here.stair ? here.stair.base + (here.stair.side ? 0.6 : 0.4) : here.n) : b.plan.reduce((k, f, i) => f.z - 0.4 < y ? i : k, 0), open = b === masjid, low = open ? 0 : Math.floor(base) - (base % 1 ? 0 : 1), high = open ? 9 : Math.ceil(base) + (base % 1 ? 0 : 1);      // in the mosque you see all galleries through the round opening
     for (let n = 0; n < b.plan.length; n++) {
       const on = seen && n >= low && n <= high, f = b.floors[n];
       if (on && !f) floor(b, n).catch(e => { console.warn(e.message); b.floors[n] = null; });
-      if (f && f.ready) { if (f.g.visible !== on) { f.g.visible = on; moved = true; } if (on && n >= Math.floor(base) && n <= Math.ceil(base)) guests.push(...f.people); }
+      if (f && f.ready) { if (f.g.visible !== on && b !== masjid) { f.g.visible = on; moved = true; } if (on && (open || n >= Math.floor(base) && n <= Math.ceil(base))) guests.push(...f.people); }
     }
+    if (b === masjid) { const all = seen && b.plan.every((_, n) => b.floors[n] && b.floors[n].ready); for (const f of b.floors) if (f && f.ready && f.g.visible !== all) { f.g.visible = all; moved = true; } opened(all); }
   }
 }

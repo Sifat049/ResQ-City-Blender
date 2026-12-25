@@ -3,6 +3,7 @@ import * as T from '../lib/three.bundle.js';
 import { camera, quality, scene } from './scene.js';
 import { DATA, LIVE, each, loose, model } from './city.js';
 import { car as paint, blob } from './materials.js';
+import { day, spark } from './day.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a), pick = l => l[Math.floor(Math.random() * l.length)], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /** kind: name on the screen, fastest speed on its own (m/s), how fast it gets faster, how much it can turn its wheels. */
@@ -59,6 +60,7 @@ export async function loadVehicles() {
     if (name === 'paint2') c.multiplyScalar(0.62);
     geo.setAttribute('color', fill(n, c.toArray(), 3)); geo.setAttribute('aPaint', fill(n, [painted ? 1 : 0], 1));
     geo.setAttribute('aGloss', fill(n, [/glass/.test(name) ? 0.95 : /chrome|rim|silver/.test(name) ? 0.6 : painted ? 0.35 : 0], 1));
+    geo.setAttribute('aLamp', fill(n, [/^(lamp|red_b3121b|led)/.test(name) ? 1 : 0], 1));
     geo.setAttribute('aWheel', fill(n, wheel || [0, 0, 0, 0], 4));
     if (move) geo.applyMatrix4(move);
     return geo;
@@ -78,7 +80,7 @@ export async function loadVehicles() {
     Object.assign(KINDS[k], { L: b.max.x - b.min.x, W: b.max.z - b.min.z, H: b.max.y, mid: (b.max.x + b.min.x) / 2, base });
     shapes[k] = { near: new Copies(near, mat, MAX.near), far: new Copies(far, mat, MAX.far) };
   }
-  const box = (w, h, d, y, p, dark) => { const q = new T.BoxGeometry(w, h, d).translate(0, y, 0), n = q.attributes.position.count; q.deleteAttribute('uv'); q.setAttribute('color', fill(n, [dark, dark, dark], 3)); q.setAttribute('aPaint', fill(n, [p], 1)); q.setAttribute('aGloss', fill(n, [0.3], 1)); q.setAttribute('aWheel', fill(n, [0, 0, 0, 0], 4)); return q; };
+  const box = (w, h, d, y, p, dark) => { const q = new T.BoxGeometry(w, h, d).translate(0, y, 0), n = q.attributes.position.count; q.deleteAttribute('uv'); q.setAttribute('color', fill(n, [dark, dark, dark], 3)); q.setAttribute('aPaint', fill(n, [p], 1)); q.setAttribute('aGloss', fill(n, [0.3], 1)); q.setAttribute('aLamp', fill(n, [0], 1)); q.setAttribute('aWheel', fill(n, [0, 0, 0, 0], 4)); return q; };
   boxes = new Copies(T.mergeGeometries([box(1, 0.42, 1, 0.33, 1, 1), box(0.66, 0.36, 0.9, 0.72, 0, 0.03), box(0.6, 0.08, 0.86, 0.94, 1, 1)]), mat, MAX.box);
   shades = new Copies(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).deleteAttribute('normal'), blob(), MAX.shade);
   shades.o.renderOrder = 2; shades.o.receiveShadow = false;
@@ -101,7 +103,23 @@ export function draw() {
     boxes.put(c.x, c.y, c.z, c.turn, K.L, K.H, K.W, r, g, b, 0, 0);
   }
   for (const k in shapes) { shapes[k].near.done(); shapes[k].far.done(); }
-  boxes.done();
+  boxes.done(); headLamps(x, y, z);
+}
+// ------------------------------------------------------------------ head lamps and rear lamps at night: bright points, and a soft light on the road
+const SPOTS = 700, spots = new T.BufferGeometry(), at = new T.BufferAttribute(new Float32Array(SPOTS * 3), 3), tone = new T.BufferAttribute(new Float32Array(SPOTS), 1);
+spots.setAttribute('position', at); spots.setAttribute('cool', tone);
+const points = new T.Points(spots, spark()); points.frustumCulled = false; points.renderOrder = 6; points.visible = false; scene.add(points);
+function headLamps(x, y, z) {
+  points.visible = day.night > 0.15; if (!points.visible) return; let n = 0;
+  points.material.uniforms.strong.value = day.night * 0.85; points.material.uniforms.tall.value = innerHeight * 0.9;
+  for (const c of fleet) {
+    if (c.gone || c.parked && !c.mine || c.hide && c.mine || c.k === 'rickshaw' || n > SPOTS - 4) continue; const d = Math.hypot(c.x - x, c.z - z); if (d > 600) continue;
+    const K = KINDS[c.k], cs = Math.cos(c.turn), sn = Math.sin(c.turn), one = c.k === 'cng' || c.k === 'auto', w = one ? 0 : K.W * 0.36, front = K.mid + K.L / 2 + 0.03, back = K.mid - K.L / 2 - 0.03, h = K.L > 6 ? 0.85 : 0.68;
+    // a lamp is seen only from its own side
+    const f = (x - c.x) * cs - (z - c.z) * sn > 0, e = f ? front : back;
+    for (const q of one ? [0] : [-w, w]) { at.setXYZ(n, c.x + cs * e - sn * q, c.y + h, c.z - sn * e - cs * q); tone.setX(n++, f ? 2 : 3); }
+  }
+  spots.setDrawRange(0, n); at.needsUpdate = tone.needsUpdate = true;
 }
 export const drawShades = () => shades && shades.done();
 

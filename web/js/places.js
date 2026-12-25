@@ -7,7 +7,7 @@ export const PLACES = [
   { id: 'madani', name: 'Madani Hospital', bn: 'মাদানী হসপিটাল', pin: [-1345, -42], fly: [[-1339, -128, 46], [-1346, -50, 12]], walk: [[-1350.5, -69], [-1344.5, -58, 3.2]], inside: 'madani_hospital' },
   { id: 'avenue', name: 'Madani Avenue', bn: 'মাদানী এভিনিউ', pin: [-700, -55], fly: [[-990, -120, 45], [-800, -50, 4]], walk: [[-975.5, -88.2], [-868, -69, 6]] },
   { id: 'umch', name: 'United Medical College Hospital', bn: 'ইউনাইটেড মেডিকেল কলেজ হাসপাতাল', pin: [745, -122], fly: [[790, -262, 46], [747, -125, 14]], walk: [[773, -187], [750, -140, 14]] },
-  { id: 'masjid', name: 'Masjid Al Mustafa', bn: 'মসজিদ আল মুস্তফা', pin: [893, 45], fly: [[840, -80, 40], [893, 40, 18]], walk: [[871, -44], [893, 30, 17]] },
+  { id: 'masjid', name: 'Masjid Al Mustafa', bn: 'মসজিদ আল মুস্তফা', pin: [893, 45], fly: [[985, -4, 36], [897, 44, 17]], walk: [[942.4, 34.6], [905, 38.6, 10]], inside: 'masjid' },
   { id: 'uiu', name: 'UIU', bn: 'ইউআইইউ', pin: [1072, -152], fly: [[1010, -296, 50], [1064, -170, 17]], walk: [[1043, -227.5], [1064, -180, 11]], inside: 'uiu' },
   { id: 'uiu-field', name: 'UIU playing field', bn: 'ইউআইইউ মাঠ', pin: [1024, 22], fly: [[985, 40, 38], [1056, -125, 18]], walk: [[1031, -14], [1054, -110, 21]] },
   { id: 'unimart', name: 'Unimart', bn: 'ইউনিমার্ট', pin: [966, -205], fly: [[952, -140, 20], [967, -185, 3]], walk: [[958, -166], [966.5, -181, 4.2]], inside: 'unimart' },

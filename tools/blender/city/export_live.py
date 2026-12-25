@@ -1,8 +1,8 @@
 """
-The part of the website that lives: where cars drive, where people walk, the insides of five buildings, what is solid.
+The part of the website that lives: where cars drive, where people walk, the insides of six buildings, what is solid.
 Called by export_web.py. It writes
 
-  web/data/live.json            streets as lanes and junctions, walking rings, fences, the ground of UIU
+  web/data/live.json            streets as lanes and junctions, walking rings, fences, the ground of UIU and of the mosque
   web/data/in_<building>.json   floors: rooms, doors, stairs, furniture, and flat boxes that stop you
   web/models/city/in_<building>_<floor>.glb, in_kit.glb
 """
@@ -21,14 +21,16 @@ from mathutils.bvhtree import BVHTree
 
 import export_game as E
 import interior_generator as I
-from city_kit import HERE
+import masjid_interior as MI
+from city_kit import HERE, Mesh, plain
 from interior_plan import FLAT, IN, KIT, LAND, LAND2, WALL
 
 r1, r2 = (lambda v: round(float(v), 1)), (lambda v: round(float(v), 2))
 hexa = lambda c: tuple(int(c[i:i + 2], 16) / 255 for i in (0, 2, 4))
 E.PLAIN.update({"MAT_in_" + k: hexa(v) for k, v in dict(wall="ece7da", dado="8fa6a3", ceiling="f3f2ee", wall_tile="e8eef0", concrete="a9a59c", floor_tile="d9d2c3", floor_grey="aeb4b5", floor_small="b9cdd0", vinyl="b7cdc4", carpet="4c6377", wood="8f7259", pale_wood="c8b597", dark_wood="57473b",
                                                           steel="b9bfc3", grey_metal="7f8a90", white="f1f1ee", black="1b1d20", blue="2f5f93", green="2f7a55", red="b8231d", yellow="d9a52a", sheet="dfe9ee", carton="ab9372", board="f7f8f7", leaf="3c6b34", screen="6fa3d8", lamp="fff4e0", exit="19c56a", glass="d6e6ea").items()})
-KIND = dict(MAT_in_glass="glass", MAT_in_lamp="glow", MAT_in_screen="glow", MAT_in_exit="glow", MAT_in_floor_tile="tile60", MAT_in_floor_grey="tile60", MAT_in_wall_tile="tile30", MAT_in_floor_small="tile20")
+E.PLAIN.update({"MAT_in_" + k: hexa(v) for k, v in MI.COLOURS.items()})
+KIND = dict({"MAT_in_" + k: v for k, v in MI.LOOK.items()}, MAT_in_glass="glass", MAT_in_lamp="glow", MAT_in_screen="glow", MAT_in_exit="glow", MAT_in_floor_tile="tile60", MAT_in_floor_grey="tile60", MAT_in_wall_tile="tile30", MAT_in_floor_small="tile20")
 
 
 # ------------------------------------------------------------------ streets
@@ -190,7 +192,13 @@ def insides(d, packer):
     data = json.load(open(os.path.join(HERE, "data", "interiors.json")))["buildings"]
     grid = np.load(os.path.join(HERE, "data", "uiu_shell.npz"))
     M = I.materials()
+    M.update({k: plain("MAT_in_" + k, v) for k, v in MI.COLOURS.items()})
     kit = I.make_kit(M)
+    for k, boxes in MI.furniture().items():
+        me = Mesh(*M.values())
+        for x, y, z, sx, sy, sz, m in boxes:
+            me.box((x, y, z), (sx, sy, sz), 0, list(M).index(m), bottom=True)
+        kit[k] = me.build("KIT_" + k, "ASSET_LIBRARY")
 
     def nodes(prefix, o):
         parts = collections.defaultdict(list)
@@ -199,7 +207,8 @@ def insides(d, packer):
         return [(prefix + k, k, False, E.join(q), (0, 0)) for k, q in parts.items()]
     a, b = E.pack("in_kit", [n for k, o in kit.items() for n in nodes(k + "__", o)], packer, "-vpf")
     print("furniture:", len(kit), "kinds,", a, "triangles,", b // 1024, "KB")
-    names, total, size, seats = list(KIT), 0, 0, 0
+    sizes = {**KIT, **MI.KIT}
+    names, total, size = list(sizes), 0, 0
     for k, B in data.items():
         B["yard"] = k == "vatara_police"
         flat = dict(B, origin=(0, 0), u=(1, 0), v=(0, 1))                      # in the axes of the building: small numbers, exact
@@ -232,8 +241,55 @@ def insides(d, packer):
         path = os.path.join(E.WEB, "data", f"in_{k}.json")
         json.dump(out, open(path, "w"), separators=(",", ":"), ensure_ascii=False)
         print(" inside", k, len(B["floors"]), "floors,", os.path.getsize(path) // 1024, "KB of plan", flush=True)
-    print("insides:", total, "triangles,", size // 1024, "KB")
-    return dict(kinds=names, land=[LAND, LAND2, WALL, IN], list={k: [r2(v) for v in B["origin"]] + [round(v, 6) for v in (*B["u"], *B["v"])] + ([r2(v) for v in B["size"]] if B["size"] else [0, 0]) for k, B in data.items()})
+    a, b, masjid = mosque(d["models"]["masjid"], M, names, sizes, packer, nodes)
+    print("insides:", total + a, "triangles,", (size + b) // 1024, "KB")
+    return dict(kinds=names, land=[LAND, LAND2, WALL, IN], list={**masjid, **{k: [r2(v) for v in B["origin"]] + [round(v, 6) for v in (*B["u"], *B["v"])] + ([r2(v) for v in B["size"]] if B["size"] else [0, 0]) for k, B in data.items()}})
+
+
+def mosque(m, M, names, sizes, packer, nodes):
+    """Masjid Al Mustafa: masjid_interior.py makes the rooms, here they are written like the others."""
+    B, total, size, seen = MI.place(m), 0, 0, []
+    out = dict(origin=[r2(v) for v in B["origin"]], u=[round(v, 6) for v in B["u"]], v=[round(v, 6) for v in B["v"]], size=[MI.S, MI.END], exits=[[e["name"], e["s"], e["t"], e["width"]] for e in MI.EXITS], floors=[])
+    for f, z in enumerate(MI.LEVEL):
+        Watch.z, Watch.seen = z, []
+        me = Mesh(*M.values())
+        fl = Watch(dict(origin=(0, 0), u=(1, 0), v=(0, 1)), me, M)
+        rooms, H = MI.floor_mesh(fl, f)
+        stop = [list(q) for q in dict.fromkeys(map(tuple, Watch.seen))]
+        stop = [q for q in stop if not any(r["use"] == "stairs" and q[0] > r["rect"][0] + 0.02 and q[1] > r["rect"][1] + 0.02 and q[2] < r["rect"][2] - 0.02 and q[3] < r["rect"][3] - 0.02 for r in rooms)]
+        if not f:
+            stop += [[r2(v) for v in q] for q in MI.PILLARS]
+        tri, by = E.pack(f"in_masjid_{f:02d}", nodes("", E.Caught(me, "x", "", None)), packer, "-vpf")
+        total, size, items, things = total + tri, size + by, MI.things(f, H), []
+        for kind, s, t, turn, dz in items:
+            w, h = sizes[kind] if not turn % 180 else sizes[kind][::-1]
+            if kind not in FLAT and dz < 1.2:
+                things.append([r2(s - w / 2), r2(t - h / 2), r2(s + w / 2), r2(t + h / 2)])
+        out["floors"].append(dict(z=z, h=r2(H), rooms=[[r["name"], r["use"], *(r2(v) for v in r["rect"]), *(r.get("stair") or [])] for r in rooms], stop=[v for q in stop for v in q], things=[v for q in things for v in q],
+                                  items=[v for i in items for v in (names.index(i[0]), r2(i[1]), r2(i[2]), i[3], r2(i[4]))], people=[r2(v) for p in MI.people(f) for v in p]))
+    json.dump(out, open(os.path.join(E.WEB, "data", "in_masjid.json"), "w"), separators=(",", ":"), ensure_ascii=False)
+    print(" inside masjid", len(out["floors"]), "floors,", total, "triangles,", size // 1024, "KB", flush=True)
+    return total, size, dict(masjid=[r2(v) for v in B["origin"]] + [round(v, 6) for v in (*B["u"], *B["v"])] + [MI.S, MI.END, [[r2(v) for v in q] for q in MI.BOXES]])
+
+
+def masjid_ground(m):
+    """How high you stand on the base and the steps of the mosque, in the axes of its plan. 0.4 m per pixel."""
+    with bpy.data.libraries.load(os.path.join(HERE, "assets", "models", "landmarks.blend"), link=False) as (src, dst):
+        dst.objects = ["LANDMARK_masjid"]
+    me = dst.objects[0].data
+    v = [tuple(p.co) for p in me.vertices]
+    tree = BVHTree.FromPolygons(v, [tuple(p.vertices) for p in me.polygons if max(v[i][2] for i in p.vertices) < 2.02])
+    (s0, s1), (t0, t1) = MI.AROUND
+    ns, nt = round((s1 - s0) / 0.4), round((t1 - t0) / 0.4)
+    a = np.zeros((nt, ns), np.uint8)
+    for j in range(nt):
+        for i in range(ns):
+            s, t = s0 + (i + 0.5) * 0.4, t0 + (j + 0.5) * 0.4
+            hit = tree.ray_cast(Vector((t + MI.X0, MI.Y1 - s, 2.3)), Vector((0, 0, -1)))
+            if hit[0] is not None and hit[0].z + m["z"] > 0:
+                a[j, i] = min(255, round((hit[0].z + m["z"]) * 100))
+    print("ground of the mosque: heights", sorted(collections.Counter((a // 10 * 10).ravel().tolist()).items()))
+    return dict(s=s0, t=t0, ns=ns, nt=nt, step=0.4, z=base64.b64encode(a.tobytes()).decode())
 
 
 def uiu_ground(m):
@@ -273,7 +329,11 @@ def main(d, packer, stops, cut):
     for a, b in (((0, -11.6), (6.0, -11.6)), ((10.5, -11.6), (25.9, -11.6)), ((6.0, -11.6), (6.6, -11.6)), ((6.6, -11.6), (6.65, -7.8)), ((9.1, -4.1), (9.2, -4.1)), ((14.0, -4.1), (14.1, -4.1))):      # police station: wall and gate of the yard, posts of the porch
         B = json.load(open(os.path.join(HERE, "data", "interiors.json")))["buildings"]["vatara_police"]
         stops.append([tuple(B["origin"][i] + B["u"][i] * s + B["v"][i] * t for i in (0, 1)) for s, t in (a, b)])
-    out = dict(streets=streets(d), strolls=d["strolls"], stop=[[r2(v) for p in ln for v in p] for ln in stops], inside=insides(d, packer), uiu=ground, cars=edge, field=d["campus"]["field"], gates=[[g["x"], g["y"], g["turn"], g["width"]] for g in d["campus"]["gates"]])
+    B, (s, t) = MI.place(d["models"]["masjid"]), MI.AROUND
+    spot = lambda p: tuple(B["origin"][i] + B["u"][i] * p[0] + B["v"][i] * p[1] for i in (0, 1))
+    stops += [[spot(p) for p in line] for line in MI.outline()]
+    edge.append([r2(w) for p in ((s[0], t[0]), (s[1], t[0]), (s[1], t[1]), (s[0], t[1]), (s[0], t[0])) for w in spot(p)])
+    out = dict(streets=streets(d), strolls=d["strolls"], stop=[[r2(v) for p in ln for v in p] for ln in stops], inside=insides(d, packer), uiu=ground, masjid=masjid_ground(d["models"]["masjid"]), cars=edge, field=d["campus"]["field"], gates=[[g["x"], g["y"], g["turn"], g["width"]] for g in d["campus"]["gates"]])
     path = os.path.join(E.WEB, "data", "live.json")
     json.dump(out, open(path, "w"), separators=(",", ":"))
     print("live.json", os.path.getsize(path) // 1024, "KB")

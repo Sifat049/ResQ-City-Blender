@@ -201,7 +201,7 @@ def outlines(d):
     out = [[r1(b["height"]), *(r1(v) for p in b["pts"] for v in p)] for b in d["buildings"] if b["lm"] not in OWN.values()]     # those have open doors: export_live.py
     shapes = json.load(open(os.path.join(HERE, "..", "outlines.json")))
     for k, m in d["models"].items():
-        if k == "uiu":
+        if k in ("uiu", "masjid"):                                              # you can go in: export_live.py
             continue
         c, s = math.cos(math.radians(m["turn"])), math.sin(math.radians(m["turn"]))
         out.append([40, *(r1(v) for x, y in shapes[k]["outline"] for v in (m["x"] + x * c + y * s, m["y"] - x * s + y * c))])

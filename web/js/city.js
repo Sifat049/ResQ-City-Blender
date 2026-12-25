@@ -143,7 +143,7 @@ const big = Object.entries(DATA.models).map(([id, [x, y, turn, h]]) => ({ id, x,
 async function real(b, file) {
   const g = await model(file), done = new Map();
   each(g, o => {
-    if (!done.has(o.material)) done.set(o.material, landmark(o.material, !!o.geometry.attributes.color, file === 'uiu'));
+    if (!done.has(o.material)) done.set(o.material, landmark(o.material, !!o.geometry.attributes.color, file));
     o.material = done.get(o.material);
     o.castShadow = o.receiveShadow = true;
   });

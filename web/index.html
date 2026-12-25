@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ResQ City: Notun Bazar to UIU in 3D</title>
-<meta name="description" content="Walk, drive or fly through a 3D model of Dhaka, from Notun Bazar to UIU, and go inside UIU, a hospital and a supermarket. Built in Blender from OpenStreetMap.">
+<meta name="description" content="Walk, drive or fly through a 3D model of Dhaka, from Notun Bazar to UIU, and go inside UIU, a mosque, a hospital and a supermarket. Built in Blender from OpenStreetMap.">
 <meta property="og:title" content="ResQ City: Notun Bazar to UIU in 3D">
 <meta property="og:description" content="Walk, drive or fly through a 3D model of Dhaka, built in Blender.">
 <meta property="og:type" content="website">
@@ -21,17 +21,20 @@
 
 <main id="hello">
   <h1><span lang="bn">নতুন বাজার থেকে ইউআইইউ</span> Notun Bazar to UIU, Dhaka</h1>
-  <p>3.6 kilometres of the city, built in Blender from OpenStreetMap. Walk, take any car, fly, or go inside UIU, the hospital, Unimart, the police and the fire station.</p>
+  <p>3.6 kilometres of the city, built in Blender from OpenStreetMap. Walk, take any car, fly, or go inside UIU, Masjid Al Mustafa, the hospital, Unimart, the police and the fire station.</p>
   <div class="go"><button id="goWalk" type="button">Walk</button><button id="goDrive" type="button">Drive</button><button id="goFly" type="button">Fly</button></div>
 </main>
 
 <div id="tools" role="group" aria-label="View">
   <div class="two"><button id="walk" type="button" aria-pressed="false">Walk</button><button id="drive" type="button" aria-pressed="false">Drive</button><button id="fly" type="button" aria-pressed="true">Fly</button></div>
   <button id="viewBy" type="button">View</button>
-  <button id="music" type="button" aria-pressed="true">Music on</button>
-  <button id="full" type="button">Full screen</button>
-  <button id="info" type="button">About</button>
+  <button id="places" type="button" aria-expanded="false" aria-controls="list">Places</button>
+  <button id="dayBy" type="button"><i aria-hidden="true"></i><span>Auto</span></button>
+  <button id="set" type="button">Settings</button>
 </div>
+<div id="list" aria-label="Places"></div>
+
+<nav id="map" aria-label="Map of the city"><img src="img/map.webp?v=3" alt="" width="1600" height="423" draggable="false"><div id="pins"></div><i id="me"></i></nav>
 
 <div id="sign" role="status"><b lang="bn"></b><span></span></div>
 <p id="room" role="status"></p>
@@ -43,28 +46,37 @@
 <div id="pedals" role="group" aria-label="Pedals"><button id="brake" type="button">Brake</button><button id="gas" type="button">Gas</button></div>
 <div id="dash"><p id="speed"><b>0</b> km/h</p><button id="other" type="button">Other vehicle</button><button id="horn" type="button">Horn</button></div>
 
-<nav id="bar" aria-label="Places">
-  <button id="act" type="button" disabled><kbd>E</kbd><span></span></button>
-  <button id="places" type="button" aria-expanded="false" aria-controls="list">Places</button>
-  <div id="list"></div>
-  <div id="strip"><img src="img/map.webp?v=2" alt="" width="1600" height="423" draggable="false"><div id="pins"></div><i id="me"></i></div>
-</nav>
+<button id="act" type="button" disabled><kbd>E</kbd><span></span></button>
 
 <div id="load" role="status"><span id="loadText">Building the city</span></div>
 
 <div id="veil" aria-hidden="true"></div>
 <dialog id="liftBox" aria-labelledby="liftTitle"><h2 id="liftTitle">Which floor?</h2><div id="floors"></div></dialog>
 
+<dialog id="settings" aria-labelledby="setTitle">
+  <form method="dialog"><h2 id="setTitle">Settings</h2><button aria-label="Close">Close</button></form>
+  <h3 id="dayTitle">Time of day</h3>
+  <div class="chips" role="group" aria-labelledby="dayTitle"><button type="button" data-day="auto">Auto</button><button type="button" data-day="morning">Morning</button><button type="button" data-day="noon">Noon</button><button type="button" data-day="afternoon">Afternoon</button><button type="button" data-day="evening">Evening</button><button type="button" data-day="night">Night</button><button type="button" data-day="dhaka">Dhaka time</button></div>
+  <label class="slide"><input id="hour" type="range" min="0" max="239" step="1" value="150" aria-label="Hour of the day"><output id="hourText" for="hour">15:00</output></label>
+  <p class="note">Auto: a whole day in about six minutes.</p>
+  <h3 id="mapTitle">Map</h3>
+  <div class="spot"><div class="nine" role="group" aria-labelledby="mapTitle"><button type="button" data-place="tl">Top left</button><button type="button" data-place="tc">Top middle</button><button type="button" data-place="tr">Top right</button><button type="button" data-place="bl">Bottom left</button><button type="button" data-place="bc">Bottom middle</button><button type="button" data-place="br">Bottom right</button></div>
+  <div class="chips" role="group" aria-label="Size of the map"><button type="button" data-size="0">Small</button><button type="button" data-size="1">Medium</button><button type="button" data-size="2">Large</button><button type="button" data-place="off">Hide the map</button></div></div>
+  <p class="note">You can also drag the map to any place.</p>
+  <h3>Sound and picture</h3>
+  <div class="rows"><label>Music and sounds <input id="music" type="checkbox"></label><label>Loudness of the music <input id="loud" type="range" min="0" max="100" value="60"></label><label>Graphics <select id="look"><option value="2">High</option><option value="1">Medium</option><option value="0">Low, for slow computers</option></select></label><label class="onlyKeys">Show the keys <input id="showKeys" type="checkbox"></label></div>
+  <div class="chips end"><button id="full" type="button">Full screen</button><button id="info" type="button">About this city</button></div>
+</dialog>
+
 <dialog id="about" aria-labelledby="aboutTitle">
   <h2 id="aboutTitle">About this city</h2>
   <p>Made by <b>Sifat</b>, Team Krypton, United International University, for the AOOP project ResQ City.</p>
   <p>Roads, building outlines and places come from OpenStreetMap. The look of ordinary houses, their colours and shop signs are invented, and most heights are estimates. The gate of UIU and Unimart follow photos, with estimated sizes. The fire station is invented.</p>
-  <p>You can go inside five buildings. We found no real floor plans, so all rooms, stairs and lifts are invented. Cars and people are invented too.</p>
+  <p>You can go inside six buildings. We found no real floor plans, so all rooms, stairs and lifts are invented. The hall of Masjid Al Mustafa follows photos, with estimated sizes. Cars, people and the small lamps in the lanes are invented too.</p>
   <h3>Keys</h3>
-  <dl><dt>W A S D</dt><dd>walk, drive or fly</dd><dt>Drag</dt><dd>look around</dd><dt>Shift</dt><dd>faster</dd><dt>E</dt><dd>get in or out of a car, go inside, use the lift; up when you fly</dd><dt>Q</dt><dd>down when you fly</dd><dt>V</dt><dd>change the view</dd><dt>F</dt><dd>change between walk and fly</dd><dt>C, H</dt><dd>other vehicle, horn</dd><dt>M</dt><dd>music on or off</dd></dl>
-  <label>Graphics <select id="look"><option value="2">High</option><option value="1">Medium</option><option value="0">Low, for slow computers</option></select></label>
+  <dl><dt>W A S D</dt><dd>walk, drive or fly</dd><dt>Drag</dt><dd>look around</dd><dt>Shift</dt><dd>faster</dd><dt>E</dt><dd>get in or out of a car, go inside, use the lift; up when you fly</dd><dt>Q</dt><dd>down when you fly</dd><dt>V</dt><dd>change the view</dd><dt>F</dt><dd>change between walk and fly</dd><dt>C, H</dt><dd>other vehicle, horn</dd><dt>T</dt><dd>time of day</dd><dt>M</dt><dd>music on or off</dd></dl>
   <h3>Credits</h3>
-  <p>Map: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, ODbL. UIU, United Medical College Hospital and Masjid Al Mustafa: <a href="https://github.com/mdanikhasan-me/UIU-3D-Packs" target="_blank" rel="noopener">UIU 3D Packs</a> by MD Anik Hasan, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>, optimised for the web. Not for commercial use. People: made from the CC0 body of <a href="https://static.makehumancommunity.org/" target="_blank" rel="noopener">MakeHuman</a>. Music: our own. Font: Hind Siliguri, SIL Open Font License. 3D in the browser: three.js, MIT.</p>
+  <p>Map: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, ODbL. UIU, United Medical College Hospital and Masjid Al Mustafa: <a href="https://github.com/mdanikhasan-me/UIU-3D-Packs" target="_blank" rel="noopener">UIU 3D Packs</a> by MD Anik Hasan, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>, optimised for the web. Not for commercial use. People: made from the CC0 body of <a href="https://static.makehumancommunity.org/" target="_blank" rel="noopener">MakeHuman</a>. Music: our own. Fonts: Hind Siliguri, and Noto Kufi Arabic for the writing in the mosque, SIL Open Font License. 3D in the browser: three.js, MIT.</p>
   <form method="dialog"><button>Back to the city</button></form>
 </dialog>
 <noscript><p class="stop">This page needs JavaScript to show the 3D city.</p></noscript>

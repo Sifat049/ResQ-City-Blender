@@ -1,8 +1,8 @@
 // A soft piece of music (our own, tools/music/make_music.py), the engine of your vehicle and its horn. Browsers allow sound only after the first click.
 const LOOP = 64.8649;                                      // seconds of the piece without the extra bit at both ends
 let ctx = null, music = null, engine = null, asked = false;
-export const sound = { on: true };
-try { sound.on = localStorage.getItem('city.sound') !== 'off'; } catch (e) { /* no storage: sound stays on */ }
+export const sound = { on: true, loud: 60 };
+try { sound.on = localStorage.getItem('city.sound') !== 'off'; const l = parseInt(localStorage.getItem('city.loud'), 10); if (l >= 0 && l <= 100) sound.loud = l; } catch (e) { /* no storage: sound stays on */ }
 
 export function wake() {
   if (!sound.on || typeof AudioContext === 'undefined') return;
@@ -13,7 +13,11 @@ export function wake() {
     const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = 0.2; s.loopEnd = 0.2 + LOOP; s.connect(music); s.start(0, 0.2); level();
   }).catch(e => { asked = false; console.warn('Music:', e.message); });
 }
-function level() { if (music) music.gain.setTargetAtTime(sound.on ? 0.30 : 0, ctx.currentTime, sound.on ? 1.8 : 0.15); }
+let quiet = false;
+function level(slow = 1.8) { if (music) music.gain.setTargetAtTime(sound.on && !quiet ? sound.loud / 200 : 0, ctx.currentTime, sound.on ? slow : 0.15); }
+export function loud(v) { sound.loud = v; try { localStorage.setItem('city.loud', v); } catch (e) { /* nothing */ } level(0.1); }
+/** The music goes away softly in the mosque, and comes back outside. */
+export function hush(on) { if (on !== quiet) { quiet = on; level(0.7); } }
 export function toggle() { sound.on = !sound.on; try { localStorage.setItem('city.sound', sound.on ? 'on' : 'off'); } catch (e) { /* nothing */ } wake(); level(); if (!sound.on) motor(null); return sound.on; }
 addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (sound.on) ctx.resume(); });
 

@@ -4,6 +4,7 @@ import * as T from '../lib/three.bundle.js';
 import { NEW, camera, quality, scene } from './scene.js';
 import { LIVE } from './city.js';
 import { fleet, shade } from './traffic.js';
+import { lit } from './materials.js';
 
 const bytes = b => Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer, pick = l => l[Math.floor(Math.random() * l.length)];
 const SKIN = [0xc08a60, 0xb27a54, 0xa56f4a, 0x9a6643, 0xc89a72, 0x8a5a3c], SHIRT = [0xf0efe9, 0x2f4d74, 0x7a2f2f, 0x2f6b4d, 0x20242a, 0x8fa8c0, 0xc9b48c, 0x51606b, 0x9c4a2a, 0x5c4b7a, 0xb9c7b0], PANTS = [0x23272e, 0x2f3b4d, 0x4a4238, 0x6b6250, 0x1d2836, 0x55595c], KAMEEZ = [0xb8325a, 0x2a7f8e, 0xc7772b, 0x6b3f8f, 0x2f7d4f, 0xd9c9a8, 0x274b8f, 0xa83a3a], ORNA = [0xf0d9a0, 0xf6f1e6, 0xe58aa5, 0x9fd3c9, 0xe9b44c];
@@ -11,20 +12,20 @@ const body = {}, MAX = [46, 420];
 
 const BONES = `
 attribute vec4 aBone, aWeight; attribute float aPart; attribute vec4 iMove; attribute vec3 iSkin, iShirt, iPants, iOrna;
-uniform vec3 uJoint[10]; varying vec3 vTone;
+uniform vec3 uJoint[10]; varying vec3 vTone; varying float vRoomLight;
 vec3 bend(vec3 p, vec3 j, float a, float m) { p -= j * m; float c = cos(a), s = sin(a); return vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c) + j * m; }
 vec3 posed(vec3 p, float m) {
-  float s = sin(iMove.x), run = clamp((iMove.y - 3.0) / 3.5, 0.0, 1.0), on = step(0.05, iMove.y), sit = iMove.z; vec3 r = vec3(0.0);
-  float fall = m * (on * abs(s) * (0.015 + run * 0.035) - sit * (uJoint[0].y - 0.56));
+  float s = sin(iMove.x), run = clamp((iMove.y - 3.0) / 3.5, 0.0, 1.0), on = step(0.05, iMove.y), low = mod(iMove.w, 2.0), sit = max(iMove.z, low); vec3 r = vec3(0.0);      // low: sits on the carpet, on his heels
+  float fall = m * (on * abs(s) * (0.015 + run * 0.035) - sit * (uJoint[0].y - mix(0.56, 0.27, low)));
   for (int k = 0; k < 4; k++) {
     float w = aWeight[k]; if (w < 0.004) continue;
     int i = int(aBone[k] + 0.5); vec3 q = p; bool left = i == 3 || i == 5 || i == 7 || i == 9; float d = left ? -s : s, go = cos(iMove.x) * (left ? -1.0 : 1.0);
     if (i >= 2 && i <= 5) {
-      if (i > 3) q = bend(q, uJoint[i], mix(-on * (0.12 + run * 1.25) - 0.08, -0.62, sit), m);
-      q = bend(q, uJoint[left ? 3 : 2], mix(d * (0.36 + run * 0.6) * on, -0.62, sit), m);
+      if (i > 3) q = bend(q, uJoint[i], mix(-on * (0.12 + run * 1.25) - 0.08, mix(-0.62, -0.95, low), sit), m);
+      q = bend(q, uJoint[left ? 3 : 2], mix(d * (0.36 + run * 0.6) * on, mix(-0.62, -0.28, low), sit), m);
     } else if (i > 5) {
-      if (i > 7) q = bend(q, uJoint[i], mix(on * (max(0.0, -go) * (0.75 + run * 0.95) + 0.08 + run * 0.15), 1.45, sit), m);
-      q = bend(q, uJoint[left ? 7 : 6], mix(-d * (0.42 + run * 0.42) * on - run * 0.12 * on, -1.45, sit), m);
+      if (i > 7) q = bend(q, uJoint[i], mix(on * (max(0.0, -go) * (0.75 + run * 0.95) + 0.08 + run * 0.15), mix(1.45, 2.86, low), sit), m);
+      q = bend(q, uJoint[left ? 7 : 6], mix(-d * (0.42 + run * 0.42) * on - run * 0.12 * on, mix(-1.45, -1.42, low), sit), m);
     }
     r += w * q;
   }
@@ -42,9 +43,10 @@ async function load() {
     const im = new Image(); im.src = d.tex; im.decode().then(() => { map.image = im; map.needsUpdate = true; });
     const mat = new T.MeshLambertMaterial({ map });
     mat.onBeforeCompile = s => {
+      lit(s);
       s.uniforms.uJoint = { value: d.j.map(v => new T.Vector3(...v)) };
-      s.vertexShader = s.vertexShader.replace('void main() {', BONES + 'void main() {').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = posed(normal, 0.0);').replace('#include <begin_vertex>', 'vec3 transformed = posed(position, 1.0); vTone = toneOf(int(aPart + 0.5));');
-      s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec3 vTone;\nvoid main() {').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= vTone * 1.12;');
+      s.vertexShader = s.vertexShader.replace('void main() {', BONES + 'void main() {').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = posed(normal, 0.0);').replace('#include <begin_vertex>', 'vec3 transformed = posed(position, 1.0); vTone = toneOf(int(aPart + 0.5)); vRoomLight = step(1.5, iMove.w);');
+      s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec3 vTone; varying float vRoomLight;\nvoid main() {').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.0, 0.93, 0.80) * vRoomLight * (0.10 + 0.32 * uNight);').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= vTone * 1.12;');
     };
     body[kind] = d.lv.map((l, lod) => {
       const g = new T.InstancedBufferGeometry(), p = new Int16Array(bytes(l.p)), n = MAX[lod], idx = new Uint16Array(bytes(l.i)), keep = []; let at = 0;
@@ -60,11 +62,11 @@ async function load() {
 }
 const seen = new Map(), col = new T.Color(), tone = h => { let c = seen.get(h); if (!c) { col.setHex(h); seen.set(h, c = [col.r, col.g, col.b]); } return c; };
 /** One person for this picture. p: { kind, skin, shirt, pants, orna }; a: turned round the upright axis (0 looks to +z). */
-export function person(p, x, y, z, a, phase, speed, sit, d) {
+export function person(p, x, y, z, a, phase, speed, sit, d, low = 0, room = 0) {
   const L = body[p.kind]; if (!L) return; const q = d < 16 && L[0].n < L[0].max ? L[0] : L[1]; if (q.n >= q.max) return;
   const m = q.o.instanceMatrix.array, i = q.n * 16, c = Math.cos(a), s = Math.sin(a);
   m[i] = c; m[i + 1] = 0; m[i + 2] = -s; m[i + 3] = 0; m[i + 4] = 0; m[i + 5] = 1; m[i + 6] = 0; m[i + 7] = 0; m[i + 8] = s; m[i + 9] = 0; m[i + 10] = c; m[i + 11] = 0; m[i + 12] = x; m[i + 13] = y; m[i + 14] = z; m[i + 15] = 1;
-  const v = q.inst.iMove.array, j = q.n * 4, k = q.n * 3; v[j] = phase; v[j + 1] = speed; v[j + 2] = sit; v[j + 3] = 0;
+  const v = q.inst.iMove.array, j = q.n * 4, k = q.n * 3; v[j] = phase; v[j + 1] = speed; v[j + 2] = sit; v[j + 3] = low + 2 * room;
   q.inst.iSkin.array.set(tone(p.skin), k); q.inst.iShirt.array.set(tone(p.shirt), k); q.inst.iPants.array.set(tone(p.pants), k); q.inst.iOrna.array.set(tone(p.orna), k); q.n++;
   if (!sit && d < 60) shade(x, y + 0.045, z, a, 0.8, 0.8);
 }
@@ -112,7 +114,7 @@ export function draw(now, you, guests, inBuilding) {
       person(w.look, px, 0.02, pz, w.a, w.ph + time * (2.2 + w.v * 1.35), w.v, 0, d);
     }
   }
-  for (const g of guests) { const d = Math.hypot(g.x - x, g.y - y, g.z - z); if (d < 38) person(LOOKS[g.id % 97], g.x, g.y, g.z, g.a, g.id, 0, g.sit, d); }
+  for (const g of guests) { const d = Math.hypot(g.x - x, g.y - y, g.z - z); if (d < (g.man ? 60 : 38)) person(g.man ? MEN[g.id % MEN.length] : LOOKS[g.id % 97], g.x, g.y, g.z, g.a, g.id, 0, g.sit, d, g.low || 0, 1); }
 }
 const MEN = LOOKS.filter(p => p.kind === 'male');
 /** Who sits in the open vehicles: [metres to the front, to the left, height of the seat above an ordinary chair, turned, how often]. The first one drives. */
